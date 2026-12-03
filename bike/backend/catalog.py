@@ -18,6 +18,8 @@ class Segment(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     seconds: int = Field(strict=True, ge=1, le=7200)
     watts: int = Field(strict=True, ge=25, le=400)
+    # Optional visual scenario metadata, never a measured grade or a device command.
+    grade_percent: float | None = Field(default=None, strict=True, ge=-100, le=100, allow_inf_nan=False)
 
 
 class PlanInput(BaseModel):
@@ -176,7 +178,7 @@ def catalog_record(db, engine, row):
         error = exc.detail
         try:
             raw_steps = json.loads(row['steps'])
-            raw_steps = [Segment.model_validate(step).model_dump() for step in raw_steps]
+            raw_steps = [Segment.model_validate(step).model_dump(exclude_none=True) for step in raw_steps]
         except (TypeError, ValueError):
             raw_steps = []
         plan = dict(id=row['id'], name=row['name'], steps=raw_steps, meta={})
@@ -202,7 +204,7 @@ def create_plan(db, engine, body, source='manual', provider=None):
     if provider:
         meta['coach_provider'] = provider
     cur = db.execute('INSERT INTO plans (name,steps,meta) VALUES (?,?,?)',
-                     (body.name.strip(), json.dumps([step.model_dump() for step in body.steps]), json.dumps(meta)))
+                     (body.name.strip(), json.dumps([step.model_dump(exclude_none=True) for step in body.steps]), json.dumps(meta)))
     plan_id = cur.lastrowid
     db.execute('INSERT INTO plan_catalog (plan_id,owner_user_id,source,category,description,intensity) VALUES (?,?,?,?,?,?)',
                (plan_id, engine.user_id, source, body.category, body.description, body.intensity))
@@ -254,7 +256,7 @@ def install_routes(app, get_engine, database, require_expected_user, require_use
                 meta = dict(category=body.category, description=body.description, intensity=body.intensity,
                             source=info['source'], relative_ftp=False)
                 db.execute('UPDATE plans SET name=?,steps=?,meta=? WHERE id=?',
-                           (body.name.strip(), json.dumps([step.model_dump() for step in body.steps]), json.dumps(meta), plan_id))
+                           (body.name.strip(), json.dumps([step.model_dump(exclude_none=True) for step in body.steps]), json.dumps(meta), plan_id))
                 db.execute('INSERT OR REPLACE INTO plan_catalog VALUES (?,?,?,?,?,?,?)',
                            (plan_id, info['owner_user_id'], info['source'], body.category, body.description, body.intensity, info['revision']+1))
                 db.execute('DELETE FROM plan_checks WHERE plan_id=?', (plan_id,))

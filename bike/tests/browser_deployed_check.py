@@ -11,10 +11,11 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(base)
-    page.get_by_role('button', name='Trainingspläne', exact=True).click()
+    page.get_by_role('button', name='Trainingskatalog', exact=True).click()
     page.get_by_label('Trainingsziel filtern', exact=True).select_option('Berg & Tal')
-    expect(page.locator('.plan-card')).to_have_count(6)
-    page.locator('.plan-card').first.get_by_role('button', name='Vorschau & auswählen', exact=True).click()
+    expect(page.locator('.catalog-card')).to_have_count(7)
+    expect(page.get_by_role('heading', name='Berg & Tal 45 · Gipfel und Abfahrt', exact=True)).to_be_visible()
+    page.locator('.catalog-card').first.get_by_role('button', name='Training vorbereiten', exact=True).click()
     expect(page.get_by_label('Zeitraster', exact=True)).to_be_visible()
     expect(page.locator('.timeline-stages li').first).to_contain_text('30 s')
     page.get_by_role('button', name='Berg', exact=True).click()
@@ -26,4 +27,4 @@ with sync_playwright() as p:
     assert page.request.get(base + '/api/state').json()['running'] is False
     assert not errors, errors
     browser.close()
-    print('Pi browser OK: six routes, timeline grid, stage durations, terrain view, enabled auto-off control, no JS errors.')
+    print('Pi browser OK: seven scenarios, timeline grid, stage durations, terrain view, enabled auto-off control, no JS errors.')

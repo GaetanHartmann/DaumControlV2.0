@@ -32,6 +32,14 @@ def safe_url(value):
     return value.rstrip('/'), parsed
 
 
+def select_training(page, name):
+    page.get_by_role('button', name='Training auswählen', exact=True).click()
+    card = page.locator('.catalog-card').filter(has=page.get_by_role('heading', name=name, exact=True))
+    expect(card).to_be_visible()
+    card.get_by_role('button', name='Training vorbereiten', exact=True).click()
+    expect(page.get_by_label('Ausgewähltes Training', exact=True)).to_contain_text(name)
+
+
 @contextmanager
 def isolated_server(base, parsed, serve):
     if not serve:
@@ -119,7 +127,7 @@ def run(base):
             page.get_by_role('button', name='Profilvorschau erstellen', exact=True).click()
             expect(page.locator('.generated-preview')).to_contain_text('Intervall 1')
             page.get_by_role('button', name='Profil speichern & auswählen', exact=True).click()
-            expect(page.get_by_label('Training auswählen', exact=True).locator('option:checked')).to_contain_text('Browser Intervalle 23')
+            expect(page.get_by_label('Ausgewähltes Training', exact=True)).to_contain_text('Browser Intervalle 23')
             generated = next(plan for plan in page.request.get(base + '/api/plans').json() if plan['name'] == 'Browser Intervalle 23')
             assert sum(step['seconds'] for step in generated['steps']) == 23 * 60
 
@@ -174,7 +182,7 @@ def run(base):
             assert short.status == 201
             page.reload()
             page.get_by_role('button', name='Training', exact=True).click()
-            page.get_by_label('Training auswählen', exact=True).select_option(str(short.json()['id']))
+            select_training(page, 'Browser Abschluss 10 s')
             page.get_by_role('button', name='Training starten', exact=True).click()
             expect(page.get_by_role('button', name='Pause', exact=True)).to_be_visible()
             deadline = time.monotonic() + 8

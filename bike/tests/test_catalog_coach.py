@@ -54,7 +54,7 @@ def test_catalog_migration_preserves_original_rows_and_seeds_once(client):
     plans = client.get('/api/catalog').json()['plans']
     assert {'Lockere Runde', 'Intervalle', 'Bergfahrt', 'Ausdauerfahrt'} <= {p['name'] for p in plans}
     assert all(p['source'] == 'preset' and not p['editable'] for p in plans if p['name'] in {'Lockere Runde', 'Intervalle', 'Bergfahrt', 'Ausdauerfahrt'})
-    assert len([p for p in plans if p['meta'].get('terrain')]) == 6
+    assert len([p for p in plans if p['meta'].get('terrain')]) == 7
 
 
 def test_catalog_owner_favorite_and_optimistic_revision(client):
@@ -74,6 +74,39 @@ def test_catalog_owner_favorite_and_optimistic_revision(client):
     main.engine.user_id = 1
     assert client.get(f'/api/catalog/{plan_id}').json()['favorite']
     assert client.post('/api/catalog', json=workout(expected_user_id=999)).status_code == 409
+
+
+def test_preset_favorites_are_independent_per_user_and_removable(client):
+    plan = next(p for p in client.get('/api/catalog').json()['plans'] if p['source'] == 'preset')
+    plan_id = plan['id']
+    assert not plan['favorite']
+    assert client.post(f'/api/catalog/{plan_id}/favorite', json={'favorite': True, 'expected_user_id': 1}).status_code == 200
+    assert client.get(f'/api/catalog/{plan_id}').json()['favorite']
+    main.engine.user_id = 2
+    assert not client.get(f'/api/catalog/{plan_id}').json()['favorite']
+    assert client.post(f'/api/catalog/{plan_id}/favorite', json={'favorite': True, 'expected_user_id': 2}).status_code == 200
+    main.engine.user_id = 1
+    assert client.post(f'/api/catalog/{plan_id}/favorite', json={'favorite': False, 'expected_user_id': 1}).status_code == 200
+    assert not client.get(f'/api/catalog/{plan_id}').json()['favorite']
+    main.engine.user_id = 2
+    assert client.get(f'/api/catalog/{plan_id}').json()['favorite']
+
+
+def test_terrain_grades_survive_duplicate_and_edit_with_strict_validation(client):
+    original = next(p for p in client.get('/api/catalog').json()['plans'] if p['name'] == 'Berg & Tal 45 · Gipfel und Abfahrt')
+    duplicated = client.post(f"/api/catalog/{original['id']}/duplicate", json={}).json()['plan']
+    assert [s['grade_percent'] for s in duplicated['steps']] == [s['grade_percent'] for s in original['steps']]
+    changed = dict(name=duplicated['name'], steps=duplicated['steps'], category=duplicated['category'],
+                   description=duplicated['description'], expected_revision=duplicated['revision'])
+    changed['steps'][0]['watts'] = 55
+    updated = client.post(f"/api/catalog/{duplicated['id']}/update", json=changed)
+    assert updated.status_code == 200
+    assert [s['grade_percent'] for s in updated.json()['plan']['steps']] == [s['grade_percent'] for s in original['steps']]
+    changed['expected_revision'] = updated.json()['plan']['revision']
+    changed['steps'][0]['grade_percent'] = 101
+    assert client.post(f"/api/catalog/{duplicated['id']}/update", json=changed).status_code == 422
+    plain = new_plan(client)
+    assert all('grade_percent' not in step for step in plain['steps'])
 
 
 def test_presets_duplicate_and_deletion_respects_confirmation_and_references(client):

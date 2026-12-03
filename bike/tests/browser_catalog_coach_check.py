@@ -60,9 +60,20 @@ def run(base):
             card = page.locator('.catalog-card').filter(has=page.get_by_role('heading', name='Browser Katalogprofil', exact=True))
             expect(card).to_have_count(1)
             card.get_by_role('button', name='Als Favorit markieren: Browser Katalogprofil', exact=True).click()
+            expect(card.get_by_role('button', name='Favorit entfernen: Browser Katalogprofil', exact=True)).to_have_attribute('aria-pressed', 'true')
             page.get_by_label('Nur Favoriten', exact=True).check()
             expect(page.locator('.catalog-card')).to_have_count(1)
+            page.reload()
+            page.get_by_label('Profil suchen', exact=True).fill('Browser Katalogprofil')
+            page.get_by_label('Nur Favoriten', exact=True).check()
+            expect(page.locator('.catalog-card')).to_have_count(1)
+            expect(card.get_by_role('button', name='Favorit entfernen: Browser Katalogprofil', exact=True)).to_have_attribute('aria-pressed', 'true')
+            card.get_by_role('button', name='Favorit entfernen: Browser Katalogprofil', exact=True).click()
+            expect(page.locator('.catalog-card')).to_have_count(0)
+            expect(page.locator('.library-empty')).to_contain_text('Noch keine Favoriten')
             page.get_by_label('Nur Favoriten', exact=True).uncheck()
+            card.get_by_role('button', name='Als Favorit markieren: Browser Katalogprofil', exact=True).click()
+            expect(card.get_by_role('button', name='Favorit entfernen: Browser Katalogprofil', exact=True)).to_be_visible()
             card.get_by_role('button', name='Duplizieren', exact=True).click()
             expect(page.locator('.catalog-card')).to_have_count(2)
             copy = page.locator('.catalog-card').filter(has=page.get_by_role('heading', name='Browser Katalogprofil · Kopie', exact=True))
@@ -82,7 +93,7 @@ def run(base):
             assert current['revision'] > profile['revision']
             card.get_by_role('button', name='Training vorbereiten', exact=True).click()
             expect(page.get_by_role('dialog', name='Training vorbereiten', exact=True)).to_have_count(0)
-            expect(page.get_by_label('Training auswählen', exact=True)).to_have_value(str(profile['id']))
+            expect(page.get_by_label('Ausgewähltes Training', exact=True)).to_contain_text('Browser Katalogprofil')
             assert not page.request.get(base + '/api/state').json()['running'], 'Preparation must not start.'
 
             # Loading a profile never contacts hardware. Automatic preparation

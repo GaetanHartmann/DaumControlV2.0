@@ -13,7 +13,7 @@ import tempfile
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser_cockpit_check import isolated_server, safe_url
+from browser_cockpit_check import isolated_server, safe_url, select_training
 
 
 VIEWPORTS = [(320, 740), (390, 844), (430, 932), (844, 390), (800, 480)]
@@ -153,13 +153,13 @@ def run(base):
                 assert response.status == 201, response.text()
                 plans.append((response.json()['id'], profile))
             page.goto(base + '/#/training')
-            expect(page.get_by_label('Training auswählen', exact=True)).to_be_visible()
+            expect(page.get_by_role('button', name='Training auswählen', exact=True)).to_be_visible()
             page.get_by_role('button', name='Zeitachse', exact=True).click()
             reports = []
             for size in VIEWPORTS:
                 page.set_viewport_size(dict(width=size[0], height=size[1]))
                 for identifier, profile in plans:
-                    page.get_by_label('Training auswählen', exact=True).select_option(str(identifier))
+                    select_training(page, profile['name'])
                     timeline = page.locator('.ride-scene .workout-timeline')
                     timeline.scroll_into_view_if_needed()
                     report = verify_chart(page, timeline, size, 'normal')

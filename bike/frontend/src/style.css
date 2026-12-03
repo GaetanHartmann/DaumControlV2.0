@@ -53,3 +53,13 @@
 @media(min-width:621px) and (max-width:1150px){.training-active .timeline-chart-scroll>svg{min-width:0}}
 
 @media(min-width:621px) and (max-height:600px){.training-active .timeline-caption{display:none}.training-active .timeline-chart-scroll>svg{height:82px}.training-active .timeline-grid-controls{margin:3px 8px;gap:3px 6px}.training-active .timeline-grid-controls label{font-size:8px}.training-active .workout-timeline{padding-bottom:22px}}
+.training-select{display:grid;gap:6px;min-width:0}
+.training-select>span{font-size:10px;color:#7b8a71}
+.training-select>strong{font-size:12px;line-height:1.35;color:#294a35;overflow-wrap:anywhere}
+.training-select>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.training-select>div button{min-height:44px;line-height:1.25}
+.training-select>div .text-button{padding:8px 10px}
+@media(max-width:620px){.training-select{width:100%}.training-select>div .button{flex:1;min-width:150px}.training-select>div .text-button{flex:1;justify-content:center;text-align:center}}
+@media(min-width:621px) and (max-height:600px){.training-select>div .button{padding:8px 12px}.training-select>span{font-size:9px}}
+@media(min-width:621px) and (max-width:1150px){.training-active .training-select{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.training-active .training-select>span{display:none}.training-active .training-toolbar{margin-top:4px;margin-bottom:5px}}
+@media(min-width:621px) and (max-height:600px){.training-active .training-toolbar{margin:0 0 2px;padding:3px 10px}}

@@ -30,7 +30,7 @@ def test_templates_exact_duration_and_categories():
 
 
 def test_terrain_routes_have_ramps_descents_and_exact_durations():
-    plans = [p for p in templates() if p['meta'].get('terrain')]
+    plans = [p for p in templates() if p['meta'].get('terrain') and p['meta'].get('relative_ftp')]
     assert len(plans) == 6
     for minutes in (35, 45, 60):
         assert sum(p['meta']['minutes'] == minutes for p in plans) == 2
@@ -42,6 +42,26 @@ def test_terrain_routes_have_ramps_descents_and_exact_durations():
         assert max(s['grade_percent'] for s in steps) >= 2.9
         assert max(abs(b['ftp_factor'] - a['ftp_factor']) for a, b in zip(steps, steps[1:])) < .10
         assert max(s['ftp_factor'] for s in steps if s['grade_percent'] < -2) < .65
+
+
+def test_45_min_descent_example_is_available_and_uses_supported_targets(client):
+    template = next(p for p in templates() if p['key'] == 'coast45')
+    steps = template['steps']
+    assert sum(s['seconds'] for s in steps) == 45 * 60
+    assert [s['name'] for s in steps].index('Zum Gipfel') < [s['name'] for s in steps].index('Abfahrt · niedrige Last') < [s['name'] for s in steps].index('Ebene im Tal')
+    assert sum(s['seconds'] for s in steps if s['watts'] == 25 and s['grade_percent'] < 0) == 7 * 60
+    assert min(s['watts'] for s in steps) == 25
+    assert 'Kein echter Freilauf' in template['meta']['description']
+    matching = [p for p in client.get('/api/catalog').json()['plans'] if p['name'] == template['name']]
+    assert len(matching) == 1 and matching[0]['source'] == 'preset'
+    main.init_db()
+    assert len([p for p in client.get('/api/catalog').json()['plans'] if p['name'] == template['name']]) == 1
+    result = client.post('/api/start', json={'plan_id': matching[0]['id']})
+    assert result.status_code == 200 and result.json()['running']
+    assert min(s['watts'] for s in result.json()['steps']) == 25
+    client.post('/api/stop')
+    assert client.post('/api/profile', json={'power_min_watts': 30}).status_code == 200
+    assert client.post('/api/start', json={'plan_id': matching[0]['id']}).status_code == 422
 
 
 def test_terrain_start_and_descent_follow_personal_watt_curve(client):

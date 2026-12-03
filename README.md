@@ -22,6 +22,7 @@ Version **2.0.0** · [MIT-Lizenz](LICENSE) · [Release Notes](RELEASE_NOTES.md)
 
 | Thema | Anleitung |
 | --- | --- |
+| Einstieg für eine spätere Sitzung oder einen anderen Rechner | [Projektgedächtnis und Übergabe](docs/PROJEKT_UEBERGABE.md) |
 | Hardware, Kabel und Netzwerk | [Hardwarebasis](docs/HARDWARE.md) |
 | Windows-Entwicklung und Raspberry-Pi-Installation | [Installation](docs/INSTALLATION.md) |
 | Training, Profile, Export und Abschaltautomatik | [Bedienung](docs/USER_GUIDE.md) |

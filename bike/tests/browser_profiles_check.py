@@ -3,6 +3,7 @@ import json
 import os
 
 from playwright.sync_api import expect, sync_playwright
+from browser_cockpit_check import select_training
 
 
 base = os.environ.get('BIKE_TEST_URL', 'http://127.0.0.1:8017')
@@ -27,7 +28,7 @@ with sync_playwright() as p:
     assert profile['power_adjustment_watts'] == 10
     plans = page.request.get(base + '/api/plans').json()
     plan = next(plan for plan in plans if plan['name'] == 'Grundlage 35')
-    page.get_by_label('Training auswählen', exact=True).select_option(str(plan['id']))
+    select_training(page, plan['name'])
     page.get_by_label('Trainingsintensität in Prozent').fill('80')
     page.get_by_role('button', name='Training starten', exact=True).click()
     expect(page.get_by_role('dialog', name='Training vorbereiten')).to_have_count(0)

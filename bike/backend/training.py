@@ -151,6 +151,30 @@ def terrain_templates():
             category='Berg & Tal', minutes=minutes, relative_ftp=True, terrain=True,
             description='Virtuelle Strecke mit allmählichem Lastaufbau an Anstiegen und leichteren Abfahrten. Wattkurve relativ zu deiner FTP; Steigungswerte sind ein Streckenszenario.'))
 
+    # A separate absolute-watt example keeps the descent explicitly at the
+    # supported application minimum rather than promising a 0 W freewheel.
+    # Virtual grades describe the scenario, not measured elevation or physics.
+    phases = [
+        ('Einrollen', 4, 50, 0), ('Ebene Anfahrt', 4, 65, 0),
+        ('Unterer Anstieg', 4, 85, 2), ('Bergstraße', 4, 100, 4),
+        ('Zum Gipfel', 3, 110, 5), ('Über die Kuppe', 2, 65, 1),
+        ('In die Abfahrt', 1, 40, -2), ('Abfahrt · niedrige Last', 5, 25, -5),
+        ('Auslauf ins Tal', 1, 35, -1), ('Ebene im Tal', 4, 60, 0),
+        ('Hügel', 3, 85, 3), ('Kurze Abfahrt · niedrige Last', 2, 25, -3),
+        ('Zurück in die Ebene', 4, 60, 0), ('Ausrollen', 4, 40, 0),
+    ]
+    steps = [dict(name=name, seconds=minutes * 60, watts=watts, grade_percent=grade,
+                  zone='warm' if name == 'Einrollen' else 'cool' if name == 'Ausrollen'
+                  else 'recovery' if grade < 0 else 'base')
+             for name, minutes, watts, grade in phases]
+    assert sum(s['seconds'] for s in steps) == 45 * 60
+    yield dict(key='coast45', name='Berg & Tal 45 · Gipfel und Abfahrt', steps=steps, meta=dict(
+        category='Berg & Tal', minutes=45, terrain=True, relative_ftp=False,
+        description='Beispiel mit Anstieg, Kuppe, Abfahrt, Ebene und Hügel. '
+                    'Die Abfahrten fordern 25 W; bei höherer persönlicher Untergrenze die Wattwerte anpassen. '
+                    'Kein echter Freilauf und keine Simulation von Gefälle oder Schwerkraft. '
+                    'Steigungen sind virtuell. Wattwerte vor dem Start individuell anpassen.'))
+
 
 def seed_templates(db):
     columns={r[1] for r in db.execute('PRAGMA table_info(plans)')}

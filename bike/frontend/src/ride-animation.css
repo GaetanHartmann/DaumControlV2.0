@@ -1,0 +1,21 @@
+.landscape .wheel{animation-duration:var(--wheel-duration,2s)}
+.landscape .road{animation-duration:var(--wheel-duration,2s)}
+.rider-crank{transform-origin:38px 55px;animation:spin var(--pedal-duration,1s) linear infinite}
+.rider-leg{animation-duration:var(--pedal-duration,1s);animation-timing-function:linear;animation-iteration-count:infinite}
+.rider-leg-front{animation-name:ride-leg-front}
+.rider-leg-back{animation-name:ride-leg-back}
+@keyframes ride-leg-front{
+ 0%,100%{d:path('M8 -15 L20 13 50 55')}
+ 25%{d:path('M8 -15 L28 10 38 67')}
+ 50%{d:path('M8 -15 L33 8 26 55')}
+ 75%{d:path('M8 -15 L20 4 38 43')}
+}
+@keyframes ride-leg-back{
+ 0%,100%{d:path('M8 -15 L33 8 26 55')}
+ 25%{d:path('M8 -15 L20 4 38 43')}
+ 50%{d:path('M8 -15 L20 13 50 55')}
+ 75%{d:path('M8 -15 L28 10 38 67')}
+}
+.ride-motion-status{position:absolute;z-index:2;left:26px;bottom:48px;max-width:calc(100% - 52px);padding:5px 8px;border-radius:4px;background:#fffef4d9;color:#2d4d3b;font-size:10px;line-height:1.35}
+@media(max-width:620px){.ride-motion-status{left:12px;max-width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){.rider-leg,.rider-crank{animation:none!important}}

@@ -8,7 +8,7 @@ import os
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from browser_cockpit_check import isolated_server, safe_url
+from browser_cockpit_check import isolated_server, safe_url, select_training
 
 
 def run(base):
@@ -34,7 +34,7 @@ def run(base):
             page.wait_for_timeout(150)
             requests.clear()
             card.get_by_role('button', name='Training vorbereiten', exact=True).click()
-            expect(page.get_by_label('Training auswählen', exact=True)).to_have_value(str(identifier))
+            expect(page.get_by_label('Ausgewähltes Training', exact=True)).to_contain_text('Direktstart Browserprofil')
             expect(page.get_by_role('dialog')).to_have_count(0)
             assert not page.request.get(base+'/api/state').json()['running']
             assert not any(method == 'POST' or path == '/api/session' for method, path in requests), requests
@@ -89,8 +89,7 @@ def run(base):
             profile = page.request.get(base+'/api/profile').json()
             assert page.request.post(base+'/api/profile', data={**profile, 'power_max_watts': 50}).ok
             page.reload()
-            expect(page.get_by_label('Training auswählen', exact=True)).to_be_visible()
-            page.get_by_label('Training auswählen', exact=True).select_option(str(identifier))
+            select_training(page, 'Direktstart Browserprofil')
             requests.clear()
             page.get_by_role('button', name='Training starten', exact=True).click()
             expect(page.get_by_role('alert').filter(has_text='Profil überschreitet erlaubte Leistung')).to_be_visible()

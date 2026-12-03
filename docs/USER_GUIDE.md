@@ -4,11 +4,13 @@
 
 1. App im Browser öffnen und oben den Benutzer wählen oder unter „Profile“ anlegen.
 2. Für einen ersten Blick im Demo-Modus bleiben. Für die echte Fahrt „Daum verbinden“ wählen.
-3. Freies Training oder einen Trainingsplan auswählen. Watttraining benötigt weder FTP noch Pulsgurt.
+3. Für einen Trainingsplan im Cockpit „Training auswählen“ wählen und in der Übersicht „Training vorbereiten“ drücken. Das öffnet den Plan im Cockpit, ohne ihn zu starten. „Freies Training“ ist weiterhin direkt im Cockpit auswählbar. Watttraining benötigt weder FTP noch Pulsgurt.
 4. Watt-Intensität und gegebenenfalls Leistungsanpassung im Profil einstellen.
 5. „Training starten“ anklicken. Die App prüft das gewählte Profil und die aktuellen Grenzen automatisch und startet bei gültigen Angaben direkt. Zusätzliche Prüf- oder Bestätigungsdialoge entfallen; ein Hindernis wird als Meldung angezeigt.
 
 Ohne FTP verwenden relative Vorlagen die ausdrücklich gekennzeichnete Beispielbasis **150 W**. Das ist keine gemessene persönliche FTP. Eine hinterlegte lockere Ausgangsleistung wird bei Grundlagenplänen berücksichtigt. Eigene absolute Wattpläne lassen sich über „Wattwerte bearbeiten“ speichern.
+
+In der Trainingsübersicht lassen sich einzelne Profile als Favoriten markieren und über „Nur Favoriten“ wiederfinden. Die Auswahl wird für den aktiven Benutzer gespeichert und bleibt nach dem Neuladen erhalten.
 
 ## Watt oder Puls
 
@@ -35,6 +37,14 @@ Direkt an der Zeitachse stehen −10 W und +10 W; im Vollbild sind sie ohne Aufk
 | 60 Minuten | Alpenrunde · drei Anstiege; Gipfeltour · der lange Pass |
 
 Im Planfilter „Berg & Tal“ wählen. Die Wattkurven bauen Last allmählich auf und senken sie auf Abfahrten. Rampen bestehen aus 30-Sekunden-Stufen; gleichbleibende Abschnitte können zusammengefasst sein. In der Bergansicht erscheinen Streckenprofil, Position und virtuelle Steigung. Die lokalen Programme berechnen keine realen Strecken-Höhenmeter und kein physikalisches Fahrmodell.
+
+„Berg & Tal 45 · Gipfel und Abfahrt“ ergänzt ein 45-minütiges Szenario mit
+Anstieg, Kuppe, Abfahrt, Ebene und Hügel. Die Wattwerte sind bearbeitbare
+Beispiele; die Abfahrtsabschnitte fordern mindestens 25 W und stellen keinen
+nachgewiesenen Freilauf oder eine physikalische Gefällesimulation dar. Eigene
+Wattgrenzen und Intensität können die tatsächlich angeforderten Werte ändern.
+Der [Konzept- und Rechercheüberblick](research/bergfahrt-und-streckensimulation.md)
+beschreibt die Grenzen und eine mögliche spätere 3D-Umsetzung.
 
 ## Profile und Aktivitäten
 

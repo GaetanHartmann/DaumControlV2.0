@@ -1,5 +1,31 @@
 # Fitness-Cockpit: rücknehmbares Pi-Update
 
+## Bergfahrt und Radanimation am 2026-12-03
+
+Das 45-minütige Berg-/Abfahrtsprofil und die messwertabhängige Radanimation
+wurden auf `ghapi3.local` installiert. Paket-SHA-256:
+`6a72f0458b6f53974d64494980a9a9ef94fe968f49fecc8ff1aabe555ea7fb6d`.
+Die Sicherung liegt unter
+`/home/gha/daum-studio/backups/before-cockpit-20261203-144520-459312`.
+Alle 2 Benutzer, 22 vorhandenen Pläne und 9 Fahrten blieben erhalten; die
+neue Vorlage wurde ergänzend angelegt. Lokal bestanden 218 Backendtests;
+auf dem Pi bestanden 215 Tests, ein optionaler Test wurde übersprungen.
+Die Animation wurde mit synthetischen Messdaten geprüft, das neue Profil im
+installierten Katalog lesend bestätigt. Ein realer Abfahrts-/Freilauftest
+wurde nicht durchgeführt. Der Cockpitbrowser wurde neu geladen.
+
+## Trainingsauswahl und Favoriten am 2026-12-03
+
+Das Update für den direkten Katalogzugang und die besser sichtbaren Favoriten
+wurde auf `ghapi3.local` installiert. Das Paket hatte SHA-256
+`31278a82c20f9c997f38e45bfe69403f4dcdcc93043c58fe5337bf7090df3fd8`.
+Die Sicherung liegt unter
+`/home/gha/daum-studio/backups/before-cockpit-20261203-143956-366044`;
+2 Benutzer, 22 Pläne und 9 Fahrten blieben erhalten. Lokal bestanden 216
+Backendtests; auf dem Pi bestanden 213 Tests, ein optionaler Test wurde
+übersprungen. Browserprüfungen deckten Katalog, Favoriten, eine laufende
+Demo-Fahrt sowie die Touchansichten ab. Der Cockpitbrowser wurde neu geladen.
+
 ## Pulsgurt-Update am 2026-12-03
 
 Das Update für aktuelle Pulsgurtstatus und die unabhängige Verbindungssuche wurde
