@@ -163,6 +163,7 @@ def test_connect_all_requires_choice_among_multiple_pulse_sensors(client, monkey
 def test_connect_all_keeps_existing_connections_and_does_not_scan(client, monkeypatch):
     main.engine.mode, main.engine.connected = 'daum', True
     main.engine.hr.client = SimpleNamespace(is_connected=True, disconnect=AsyncMock())
+    main.engine.hr.ready = True
     scan = AsyncMock()
     connect = AsyncMock()
     monkeypatch.setattr(main.engine.hr, 'scan', scan)
@@ -206,3 +207,53 @@ def test_connect_all_reports_missing_or_failed_scan_without_starting(client, mon
     data = client.post('/api/connect/all', json={}).json()
     assert not data['results'][1]['ok']
     assert 'Zeitüberschreitung' in data['results'][1]['message']
+
+
+def test_auto_connect_sensor_during_running_and_paused_training(client, monkeypatch):
+    async def scan():
+        assert not main.engine.lock.locked()
+        return [{'address': 'strap', 'name': 'Pulsgurt'}]
+    connect = AsyncMock()
+    monkeypatch.setattr(main.engine.hr, 'scan', scan)
+    monkeypatch.setattr(main.engine.hr, 'connect', connect)
+    client.post('/api/start', json={})
+    session = client.get('/api/state').json()['session_id']
+    for paused in (False, True):
+        if paused:
+            client.post('/api/pause')
+        response = client.post('/api/hr/connect-auto', json={})
+        assert response.status_code == 200
+        data = response.json()
+        assert data['state']['running'] and data['state']['paused'] == paused
+        assert data['state']['session_id'] == session
+        assert not data['needs_sensor_choice']
+    assert connect.await_count == 2
+
+
+def test_auto_connect_requires_sensor_choice_and_reports_failure(client, monkeypatch):
+    connect = AsyncMock()
+    monkeypatch.setattr(main.engine.hr, 'connect', connect)
+    monkeypatch.setattr(main.engine.hr, 'scan', AsyncMock(return_value=[
+        {'address': 'a', 'name': 'A'}, {'address': 'b', 'name': 'B'}]))
+    data = client.post('/api/hr/connect-auto', json={}).json()
+    assert data['needs_sensor_choice'] and len(data['sensors']) == 2
+    connect.assert_not_awaited()
+    assert client.post('/api/hr/connect-auto', json={'expected_user_id': main.engine.user_id + 1}).status_code == 409
+    monkeypatch.setattr(main.engine.hr, 'scan', AsyncMock(return_value=[]))
+    assert client.post('/api/hr/connect-auto', json={}).status_code == 503
+    assert client.get('/api/state').json()['connections']['hr']['status'] == 'failed'
+
+
+def test_sensor_snapshot_cannot_report_lost_link_as_fresh(client):
+    import time
+    sensor = SimpleNamespace(is_connected=True, disconnect=AsyncMock())
+    main.engine.hr.client, main.engine.hr.ready = sensor, True
+    main.engine.hr.bpm, main.engine.hr.updated = 120, time.monotonic()
+    main.engine.connection_event('hr', 'finished', 'connected', 'Verbunden')
+    assert client.get('/api/state').json()['hr_fresh'] is True
+    sensor.is_connected = False
+    state = client.get('/api/state').json()
+    assert not state['hr_connected'] and not state['hr_fresh']
+    assert state['heart_rate'] is None
+    assert state['measurements']['heart_rate']['value'] is None
+    assert state['connections']['hr']['status'] == 'disconnected'

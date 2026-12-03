@@ -110,6 +110,11 @@ class HeartRate:
         self._generation = 0
         self.reconnect_address = None
         self.reconnect_task = None
+        self.ready = False
+
+    @property
+    def connected(self):
+        return bool(self.ready and self.client and self.client.is_connected)
 
     async def scan(self):
         from bleak import BleakScanner
@@ -134,6 +139,7 @@ class HeartRate:
             if self.client is not client or self._generation != generation:
                 raise ConnectionError('Pulssensor-Verbindung wurde zwischenzeitlich getrennt')
             self.name = address
+            self.ready = True
         except BaseException:
             # A cancelled connect must release its BLE connection too. An old
             # request may clean up only its own client, never a replacement.
@@ -148,6 +154,7 @@ class HeartRate:
             raise
 
     def _clear(self):
+        self.ready = False
         self.bpm = None
         self.updated = 0
         self.name = ''
@@ -158,7 +165,20 @@ class HeartRate:
             self._generation += 1
             self._clear()
             if self.reconnect_address and not (self.reconnect_task and not self.reconnect_task.done()):
-                self.reconnect_task = asyncio.create_task(self._reconnect())
+                self._start_reconnect()
+
+    def _start_reconnect(self):
+        task = asyncio.create_task(self._reconnect())
+        self.reconnect_task = task
+        task.add_done_callback(self._reconnect_finished)
+
+    def _reconnect_finished(self, task):
+        if self.reconnect_task is task:
+            self.reconnect_task = None
+            # A disconnection can arrive while the just-completed retry task
+            # is still registered; ensure that loss still schedules a retry.
+            if not task.cancelled() and self.reconnect_address and self.client is None:
+                self._start_reconnect()
 
     async def _reconnect(self):
         while self.reconnect_address and self.client is None:
@@ -184,7 +204,7 @@ class HeartRate:
             pass
 
     def value(self):
-        return self.bpm if time.monotonic() - self.updated < 10 else None
+        return self.bpm if self.connected and time.monotonic() - self.updated < 10 else None
 
     def age(self):
         return time.monotonic()-self.updated if self.updated else float('inf')

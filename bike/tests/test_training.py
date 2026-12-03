@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
@@ -99,6 +100,7 @@ def test_pulse_profile_validation_and_no_sensor_start(client):
 
 def test_pulse_start_custom_target_and_resume_gate(client):
     client.post('/api/profile',json={'hr_max':180,'hr_ceiling':170})
+    main.engine.hr.client, main.engine.hr.ready = SimpleNamespace(is_connected=True, disconnect=AsyncMock()), True
     main.engine.hr.bpm,main.engine.hr.updated=110,time.monotonic()
     assert client.post('/api/start',json={'training_mode':'hr','hr_target_low':160,'hr_target_high':175}).status_code==422
     response=client.post('/api/start',json={'training_mode':'hr','duration_minutes':45,'hr_target_low':110,'hr_target_high':125})
@@ -139,6 +141,7 @@ def test_signal_loss_and_limit_reduce_real_adapter_to_25(tmp_path,monkeypatch):
         engine.training_mode='hr'
         engine.steps=[dict(name='Cardio',seconds=300,watts=80,hr_low=110,hr_high=125)]
         engine.running,engine.connected,engine.mode=True,True,'daum'
+        engine.hr.client, engine.hr.ready = SimpleNamespace(is_connected=True), True
         engine.daum.set_power=AsyncMock()
         engine.daum.release=AsyncMock()
         engine.hr.bpm,engine.hr.updated=100,time.monotonic()-11
@@ -159,6 +162,7 @@ def test_low_cadence_cannot_raise_pulse_mode_load():
         engine.training_mode='hr'
         engine.steps=[dict(name='Cardio',seconds=300,watts=100,hr_low=110,hr_high=125)]
         engine.target,engine.cadence=80,0
+        engine.hr.client, engine.hr.ready = SimpleNamespace(is_connected=True), True
         engine.hr.bpm,engine.hr.updated=90,time.monotonic()
         assert await engine.regulate_pulse(time.monotonic())=='run'
         assert engine.target==25

@@ -1,5 +1,17 @@
 # Fitness-Cockpit: rücknehmbares Pi-Update
 
+## Pulsgurt-Update am 2026-12-03
+
+Das Update für aktuelle Pulsgurtstatus und die unabhängige Verbindungssuche wurde
+auf `ghapi3.local` installiert. Das Paket `9bce2d8a348f73cef49fe091e40b8a13fabd66efebd6a848f91704e3a665b266`
+enthielt 52 geprüfte Dateien. Lokal bestanden 215 Backendtests; auf dem Pi
+bestanden 212 Tests, ein optionaler Test wurde übersprungen. Browserprüfungen
+mit simulierten Sensorzuständen und die lesende Prüfung der installierten
+Oberfläche waren erfolgreich. Die Installation sicherte den bisherigen Stand
+unter `/home/gha/daum-studio/backups/before-cockpit-20261203-142649-335414`;
+2 Benutzer, 22 Pläne und 9 Fahrten blieben erhalten. Der Cockpitbrowser wurde
+neu geladen. Ein praktischer Test mit einem echten Pulsgurt steht noch aus.
+
 Der bestehende App-Pfad bleibt `~/daum-studio`, der Backend-Dienst bleibt `daum-studio.service`; Branding ändert diese Betriebsnamen nicht. Die Abschalteinstellung unter `/var/lib/daum-studio/power-watch.json` wird weder überschrieben noch umgeschaltet.
 
 ## Paket erstellen

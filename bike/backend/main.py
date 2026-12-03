@@ -490,11 +490,27 @@ class Engine:
     def snapshot(self):
         next_step = self.steps[self.step_index + 1] if self.steps and self.step_index + 1 < len(self.steps) else None
         measured = self.measurements()
+        hr_connected = self.hr.connected
+        hr_reconnecting = bool(self.hr.reconnect_task and not self.hr.reconnect_task.done())
+        connections = dict(self.connections)
+        last_hr = connections.get('hr', {})
+        if hr_connected:
+            hr_status, hr_message = 'connected', 'Pulssensor verbunden · Signal separat prüfen'
+        elif self.hr_lock.locked() and last_hr.get('status') == 'connecting':
+            hr_status, hr_message = 'connecting', 'Pulssensor wird verbunden oder gesucht'
+        elif hr_reconnecting:
+            hr_status, hr_message = 'reconnecting', 'Pulssensor wird erneut verbunden'
+        elif last_hr.get('status') == 'failed':
+            hr_status, hr_message = 'failed', last_hr.get('message', '')
+        else:
+            hr_status, hr_message = 'disconnected', 'Pulssensor nicht verbunden'
+        connections['hr'] = {**last_hr, 'device': 'hr', 'phase': 'state',
+                             'status': hr_status, 'message': hr_message}
         return dict(user_id=self.user_id, mode=self.mode, running=self.running, paused=self.paused, target=self.target,
                     elapsed=round(self.elapsed), distance=round(self.distance, 3),
                     energy=round(self.energy) if measured['energy']['available'] else None,
                     power=self.power, cadence=self.cadence, speed=self.speed,
-                    hr_fresh=self.hr.value() is not None and self.hr.value()>0 and self.hr.age()<3, heart_rate=self.hr.value(), hr_connected=bool(self.hr.client and self.hr.client.is_connected), hr_reconnecting=bool(self.hr.reconnect_task and not self.hr.reconnect_task.done()),
+                    hr_fresh=self.hr.value() is not None and self.hr.value()>0 and self.hr.age()<3, heart_rate=self.hr.value(), hr_connected=hr_connected, hr_reconnecting=hr_reconnecting,
                     plan_name=self.plan_name, step_name=self.step_name,
                     duration=sum(s['seconds'] for s in self.steps), connected=self.connected,
                     error=self.error, history=self.history[-90:],
@@ -507,7 +523,7 @@ class Engine:
                     calibrating=self.calibrating,
                     hr_sample_age=round(self.hr.age(),1) if self.hr.updated else None,
                     measurements=measured, capabilities=self.connector.capabilities,
-                    speed_measurement_note=self.connector.capabilities.get('speed_measurement_note') if self.mode!='demo' else None, completion=self.completion, pending_save=self.pending_save is not None, connections=self.connections,
+                    speed_measurement_note=self.connector.capabilities.get('speed_measurement_note') if self.mode!='demo' else None, completion=self.completion, pending_save=self.pending_save is not None, connections=connections,
                     connection_events=self.connection_events,
                     session_id=self.session_id, workout_id=self.workout_id, session_state=self.session_state,
                     control_mode=self.control_mode(), planned_target_watts=self.planned_power(), power_offset_watts=self.manual_override if self.running and self.steps and self.training_mode == 'power' else None,
@@ -1240,7 +1256,7 @@ async def connect_all(body: ConnectionRequest):
                         message = 'Daum verbunden'
                 elif device == 'hr':
                     async with engine.hr_lock:
-                        if engine.hr.client and engine.hr.client.is_connected:
+                        if engine.hr.connected:
                             message = 'Pulssensor bereits verbunden'
                         else:
                             engine.connection_event(device, 'scan', 'connecting')
@@ -1302,6 +1318,39 @@ async def scan():
             raise HTTPException(503, f'Bluetooth-Suche fehlgeschlagen: {str(exc) or "Zeitüberschreitung"}')
 
 
+@app.post('/api/hr/connect-auto')
+async def connect_hr_auto(body: ConnectionRequest = ConnectionRequest()):
+    # Sensor discovery is independent of the training loop: never hold the
+    # engine lock while waiting for Bluetooth or pause the current workout.
+    async with engine.hr_lock:
+        require_expected_user(body.expected_user_id)
+        if engine.hr.connected:
+            return dict(state=engine.snapshot(), sensors=[], needs_sensor_choice=False,
+                        message='Pulssensor bereits verbunden')
+        try:
+            # Stop an automatic retry before scanning; both use the same BLE
+            # adapter and otherwise can race each other or the manual choice.
+            if engine.hr.client or (engine.hr.reconnect_task and not engine.hr.reconnect_task.done()):
+                await asyncio.wait_for(engine.hr.disconnect(), 5)
+            engine.connection_event('hr', 'scan', 'connecting')
+            sensors = await asyncio.wait_for(engine.hr.scan(), 10)
+            engine.connection_event('hr', 'scan', 'scanned', sensor_count=len(sensors))
+            if not sensors:
+                raise ValueError('Kein Pulssensor gefunden. Gurt anlegen und Bluetooth aktivieren.')
+            if len(sensors) > 1:
+                return dict(state=engine.snapshot(), sensors=sensors, needs_sensor_choice=True,
+                            message='Mehrere Pulssensoren gefunden – bitte deinen Sensor auswählen')
+            engine.connection_event('hr', 'connect', 'connecting')
+            await asyncio.wait_for(engine.hr.connect(sensors[0]['address']), 20)
+            message = 'Pulssensor verbunden · warte auf frisches Signal'
+            engine.connection_event('hr', 'finished', 'connected', message)
+            return dict(state=engine.snapshot(), sensors=sensors, needs_sensor_choice=False, message=message)
+        except Exception as exc:
+            detail = str(exc) or 'Zeitüberschreitung'
+            engine.connection_event('hr', 'finished', 'failed', detail)
+            raise HTTPException(503, f'Pulsgurt nicht verbunden: {detail}')
+
+
 @app.post('/api/hr/connect')
 async def connect_hr(sensor: Sensor):
     async with engine.hr_lock:
@@ -1322,6 +1371,7 @@ async def disconnect_hr(body: ConnectionRequest = ConnectionRequest()):
         require_expected_user(body.expected_user_id)
         try:
             await asyncio.wait_for(engine.hr.disconnect(), 5)
+            engine.connection_event('hr', 'finished', 'disconnected', 'Pulssensor getrennt')
         except Exception as exc:
             raise HTTPException(503, f'Pulssensor konnte nicht getrennt werden: {str(exc) or "Zeitüberschreitung"}')
     return engine.snapshot()

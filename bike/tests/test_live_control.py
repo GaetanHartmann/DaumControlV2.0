@@ -2,6 +2,7 @@
 import asyncio
 import json
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -242,6 +243,7 @@ def test_hr_safety_clears_override_and_requires_explicit_resume_on_stale_signal(
         engine.training_mode='hr'
         engine.steps=[dict(name='Cardio',seconds=300,watts=80,hr_low=110,hr_high=125)]
         engine.cadence=80
+        engine.hr.client, engine.hr.ready = SimpleNamespace(is_connected=True), True
         engine.request_target(130,'manual_button',manual=True)
         engine.hr.bpm,engine.hr.updated=120,time.monotonic()
         assert await engine.regulate_pulse(time.monotonic())=='run'

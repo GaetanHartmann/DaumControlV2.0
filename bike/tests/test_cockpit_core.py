@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from types import SimpleNamespace
 import sqlite3
 from contextlib import contextmanager
 from unittest.mock import AsyncMock
@@ -71,6 +72,7 @@ def test_missing_and_stale_measurements_do_not_become_zero(client):
     data = client.get('/api/state').json()
     assert data['measurements']['power']['value'] is None
     assert data['measurements']['calories']['value'] is None
+    main.engine.hr.client, main.engine.hr.ready = SimpleNamespace(is_connected=True, disconnect=AsyncMock()), True
     main.engine.hr.bpm, main.engine.hr.updated = 130, time.monotonic() - 5
     hr = client.get('/api/state').json()['measurements']['heart_rate']
     assert not hr['available'] and hr['value'] is None and hr['stale']

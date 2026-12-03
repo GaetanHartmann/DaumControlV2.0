@@ -128,6 +128,7 @@ def test_actual_user_switch_disconnects_previous_users_pulse_sensor(client):
     first = client.get('/api/users').json()['active_user_id']
     sensor = SimpleNamespace(is_connected=True, disconnect=AsyncMock())
     main.engine.hr.client = sensor
+    main.engine.hr.ready = True
     main.engine.hr.bpm, main.engine.hr.updated = 120, time.monotonic()
 
     assert client.post(f'/api/users/{first}/activate', json={}).status_code == 200

@@ -53,7 +53,7 @@ Bei eingeschalteter Automatik folgen nach fünf Minuten ohne direkten Daum-LAN-L
 Der schwarze Bildschirmschoner ist unabhängig davon. Touch oder Tastatur holt das Bild zurück; eine laufende Fahrt bleibt aktiv.
 
 
-Während einer Fahrt kann der BLE-Pulsgurt im Pulsdialog gesucht und verbunden werden. Nach einem Verbindungsabbruch versucht die App den zuletzt verbundenen Gurt alle fünf Sekunden erneut zu verbinden; bewusstes Trennen beendet diese Versuche. Ein pausiertes pulsgesteuertes Training wird dadurch nicht automatisch fortgesetzt.
+Der Button „Pulsgurt verbinden“ ist auch während einer Fahrt verfügbar. Er startet die Suche auf dem Raspberry Pi und verbindet einen einzelnen gefundenen BLE-Gurt automatisch. Werden mehrere Gurte gefunden, den gewünschten im Dialog auswählen. Bei einer laufenden Suche kann der Dialog geschlossen werden; Pause und Stopp bleiben bedienbar. Cockpit, Verbindungsseite und Vollbild unterscheiden verbundenen Gurt, fehlendes frisches Signal, Wiederverbindung und fehlende Serververbindung. Nach einem Verbindungsabbruch versucht die App den zuletzt verbundenen Gurt alle fünf Sekunden erneut zu verbinden; bewusstes Trennen beendet diese Versuche. Ein pausiertes pulsgesteuertes Training wird dadurch nicht automatisch fortgesetzt.
 
 Bei wattgeführten Stufenplänen verschieben Slider und ±10 W die gesamte Kurve um die Differenz zur aktuellen Planstufe. Jede Stufe wird auf die eingestellten Geräte- und Nutzergrenzen begrenzt. Der Originalplan bleibt erhalten; „Zurück zum Trainingsplan“ entfernt die Verschiebung. Im freien Training und bei Pulssteuerung bleibt die manuelle Vorgabe ein absoluter Wattwert.
 

@@ -163,3 +163,52 @@ def test_automatic_reconnect_and_explicit_disconnect(monkeypatch):
         await asyncio.sleep(.03)
         assert len(clients) == 2 and heart.client is None
     asyncio.run(run())
+
+
+def test_sensor_ready_only_after_notifications_and_values_require_connection(monkeypatch):
+    gate = None
+    class SlowNotify(FakeBleakClient):
+        async def start_notify(self, uuid, callback):
+            self.notify = callback
+            await gate.wait()
+    install_fake_bleak(monkeypatch, SlowNotify)
+
+    async def run():
+        nonlocal gate
+        gate = asyncio.Event()
+        heart = HeartRate()
+        task = asyncio.create_task(heart.connect('strap'))
+        await asyncio.sleep(0)
+        heart.client.notify(None, bytes([0, 120]))
+        assert not heart.connected and heart.value() is None
+        gate.set()
+        await task
+        assert heart.connected and heart.value() == 120
+        heart.client.is_connected = False
+        assert not heart.connected and heart.value() is None
+        await heart.disconnect()
+    asyncio.run(run())
+
+
+def test_disconnect_at_end_of_reconnect_schedules_another_retry(monkeypatch):
+    install_fake_bleak(monkeypatch)
+
+    async def run():
+        heart = HeartRate()
+        heart.RETRY_DELAY = .01
+        await heart.connect('strap')
+        original_reconnect = heart._reconnect
+        async def drop_at_end():
+            await original_reconnect()
+            # The disconnect callback observes the retry task as still active.
+            current = heart.client
+            heart._reconnect = original_reconnect
+            current.disconnected_callback(current)
+            assert heart.reconnect_task is asyncio.current_task()
+        heart._reconnect = drop_at_end
+        heart.client.disconnected_callback(heart.client)
+        first_retry = heart.reconnect_task
+        await asyncio.sleep(.05)
+        assert first_retry.done() and heart.connected
+        await heart.disconnect()
+    asyncio.run(run())

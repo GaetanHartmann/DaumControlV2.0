@@ -6,3 +6,6 @@
 .fullscreen-entry{display:flex;gap:6px;margin-left:auto}.fullscreen-entry button{min-height:44px;min-width:44px;padding:6px 9px;border:1px solid #cbd6be;border-radius:6px;background:#fffef5;color:#3a573d;font-size:11px;font-weight:600;white-space:nowrap}.scene-heading{gap:6px}.fullscreen-entry button:focus-visible{outline:3px solid #de854a}
 @media(max-width:620px){.scene-heading{flex-wrap:wrap}.fullscreen-entry{margin-left:0}.fullscreen-entry button{font-size:10px}}
 @media(min-width:621px) and (max-height:600px){.training-active .scene-heading{padding:0 12px}}
+
+/* A usable touch target even in the compact training layout. */
+.training-active .cockpit-metrics .hr-connect-button{min-height:44px;min-width:44px;font-size:10px;line-height:1.3}

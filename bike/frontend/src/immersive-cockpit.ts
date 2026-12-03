@@ -1,3 +1,4 @@
+import {pulseStatus} from './pulse-status';
 import { computed, onMounted, onUnmounted, reactive, ref, watch, type Ref } from 'vue';
 import { WorkoutTimeline } from './training-ui';
 import { TimelinePowerControls } from './timeline-power-controls';
@@ -55,7 +56,7 @@ export const FullscreenTrainingView = {
   elapsed:{default:0},requestedTarget:{default:null},powerLimits:{default:()=>({minimum:25,maximum:400,step:5})},
   busy:{default:false},manualLocked:{default:false},pendingAction:{default:null},online:{default:true},message:{default:''},
  },
- emits:['exit','mode','power','return-plan','action'],
+ emits:['exit','mode','power','return-plan','action','connect-hr'],
  setup(props:any,{emit}:any){
   const controlsOpen=ref(false), dialog=ref<HTMLElement|null>(null);
   const previousFocus=typeof document==='undefined'?null:document.activeElement as HTMLElement|null;
@@ -113,7 +114,7 @@ export const FullscreenTrainingView = {
     {key:'phase',label:'Aktive Profilphase',value:state.step_name||'—',unit:'',note:state.running&&state.steps?.length?`Abschnitt ${(state.step_index||0)+1} / ${state.steps.length}`:'Kein Stufenplan aktiv',text:true},
     {key:'next',label:'Plan jetzt / nächste Stufe',value:`${format(state.planned_target_watts)} / ${format(state.next_step?.watts)}`,unit:'W',note:state.next_step?.name||'Keine nächste Stufe'},
     {key:'ergometer',label:'Ergometer',value:state.mode==='demo'?'Simulation':state.connected?'Verbunden':'Getrennt',unit:'',note:props.online?'Daum-Verbindung':'Server getrennt',text:true},
-    {key:'sensor',label:'Pulsgurt',value:state.hr_connected?(state.hr_fresh?'Verbunden':'Kein frisches Signal'):'Nicht verbunden',unit:'',note:state.hr_connected?'Separater Pulssensor':'Optional im Wattmodus',text:true},
+    {key:'sensor',label:'Pulsgurt',value:pulseStatus(state,props.online),unit:'',note:'Separater Pulssensor',text:true},
     {key:'reported',label:'Gerätemeldung',value:format(measurement('reported_power')),unit:'W',note:state.power_measurement_note?'Keine unabhängige Ist-Leistung':'Separater Rohwert'},
     {key:'control',label:'Steuerungsmodus',value:controlLabel.value,unit:'',note:state.plan_name||'Freies Training',text:true},
    ];
@@ -129,7 +130,7 @@ export const FullscreenTrainingView = {
   <div class="fullscreen-training-header">
    <div class="fullscreen-view-choice" role="group" aria-label="Vollbildansicht wählen"><button :aria-pressed="mode==='timeline'" :class="{chosen:mode==='timeline'}" @click="$emit('mode','timeline')">Zeitachse</button><button :aria-pressed="mode==='metrics'" :class="{chosen:mode==='metrics'}" @click="$emit('mode','metrics')">Kennzahlen</button></div>
    <span class="fullscreen-session-label" role="status">{{!online?'Server getrennt':state.running?(state.paused?'Pausiert':'Training läuft'):'Bereit'}} · {{state.mode==='demo'?'Demo':state.connected?'Daum verbunden':'Daum getrennt'}}</span>
-   <div class="fullscreen-session-actions"><button v-if="state.running" class="fullscreen-pause" :disabled="busy||!online||state.zwift_detail?.armed" @click="$emit('action','pause')">{{pendingAction==='pause'?'Bitte warten …':state.paused?'Fortsetzen':'Pause'}}</button><button v-if="state.running" class="fullscreen-stop" :disabled="busy||!online" @click="$emit('action','stop')">{{pendingAction==='stop'?'Speichert …':'Stopp'}}</button><button class="fullscreen-close" aria-label="Vollbild schließen" @click="$emit('exit')"><span aria-hidden="true">×</span><span>Schließen</span></button></div>
+   <div class="fullscreen-session-actions"><button aria-label="Pulsgurt verbinden" @click="$emit('connect-hr')">Puls</button><button v-if="state.running" class="fullscreen-pause" :disabled="busy||!online||state.zwift_detail?.armed" @click="$emit('action','pause')">{{pendingAction==='pause'?'Bitte warten …':state.paused?'Fortsetzen':'Pause'}}</button><button v-if="state.running" class="fullscreen-stop" :disabled="busy||!online" @click="$emit('action','stop')">{{pendingAction==='stop'?'Speichert …':'Stopp'}}</button><button class="fullscreen-close" aria-label="Vollbild schließen" @click="$emit('exit')"><span aria-hidden="true">×</span><span>Schließen</span></button></div>
   </div>
   <div v-if="message||state.error||!online" class="fullscreen-error" role="alert">{{message||state.error||'Serververbindung unterbrochen. Bike bei Bedarf direkt am Geräte-Cockpit bedienen.'}}</div>
   <div v-if="mode==='timeline'" class="fullscreen-timeline-content"><WorkoutTimeline :steps="steps" :elapsed="elapsed" :samples="samples" :power="measurement('power')" :heart-rate="measurement('heart_rate')" :live="online&&state.running&&!state.paused" :target="target||0" :control-events="state.control_events||[]" :offset="state.power_offset_watts||0" :limits="powerLimits" :preserve-aspect="true" :ftp="ftp"/></div>
