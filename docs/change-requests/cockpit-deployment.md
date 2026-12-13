@@ -1,5 +1,20 @@
 # Fitness-Cockpit: rücknehmbares Pi-Update
 
+## Timer-Ton am 2026-12-13
+
+Die Webseite wurde um die browserlokale Signallautstärke und einen Hinweis zur
+Ausgabe auf dem jeweiligen Gerät ergänzt. Das neue Frontend wurde mit dem
+geprüften Paket `7de95d0dc4f1ee0496e9d590f3bb24964c83931c52a0701508ecafe11bb0b7e8`
+auf dem Pi veröffentlicht. Die vorherige Startseite liegt unter
+`/home/gha/daum-studio/backups/before-frontend-20261213-095612-872460`.
+Neue Assets wurden vor der atomaren Umschaltung ergänzt; alte Assets bleiben
+für offene Tabs erhalten. Backenddateien wurden vorab als unverändert bestätigt,
+der Backenddienst wurde nicht neu gestartet und der Daum blieb verbunden.
+Die ausgelieferte Mobilansicht, der Lautstärkeregler und der lokale Audioausgang
+wurden mit einem simulierten AudioContext geprüft. Das vorhandene Kioskfenster
+und laufende Browser-Timer wurden nicht neu geladen. Echte Handy-Tonausgabe ist
+noch durch den Benutzer zu prüfen.
+
 ## Automatische Daum-Verbindung, KI-Coach und Funktionstimer am 2026-12-13
 
 Das Paket mit SHA-256 `964bc5d2a828525d0e2db9525d68120a8d8a2cd527a778dea381ebbec0661a1f`

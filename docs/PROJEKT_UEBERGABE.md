@@ -140,6 +140,13 @@ wurde für die gewünschte dauerhafte Verbindungssuche deaktiviert. Die externe
 KI-API war nicht konfiguriert. Eine praktische Abnahme der Tonausgabe, des
 Bildschirm-Wachhaltens und der Start/Enter-Taste am Daum steht noch aus.
 
+Anschließend wurde nur das Frontend um eine browserlokale Lautstärkeregelung
+für Timersignale ergänzt; der Daum blieb verbunden und das Backend lief weiter.
+Der Ton kommt vom Gerät, auf dem der Timer gestartet wurde. Die vorherige
+Startseite liegt unter `~/daum-studio/backups/before-frontend-20261213-095612-872460`.
+Offene Browser-Tabs müssen zum Laden des neuen Frontends aktualisiert werden;
+dabei wird ein dort laufender Funktionaltimer zurückgesetzt.
+
 Am 03.12.2026 wurde zuvor das Bergfahrt-/Animationspaket mit SHA-256
 `6a72f0458b6f53974d64494980a9a9ef94fe968f49fecc8ff1aabe555ea7fb6d`
 auf dem Pi installiert. Das vorhandene Rücknahmeverzeichnis ist

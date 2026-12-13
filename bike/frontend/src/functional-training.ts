@@ -3,9 +3,9 @@ import './functional-training.css';
 
 // A schedule is a sequence of positive-length phases; the final rest is
 // deliberately configurable because 10 × (90 s + 30 s) includes ten rests.
-export type FunctionalSettings = {warmupMinutes:number, exerciseSeconds:number, restSeconds:number, rounds:number, cooldownMinutes:number, exercisesEnabled:boolean, exercises:string, sound:boolean, restAfterLast:boolean};
+export type FunctionalSettings = {warmupMinutes:number, exerciseSeconds:number, restSeconds:number, rounds:number, cooldownMinutes:number, exercisesEnabled:boolean, exercises:string, sound:boolean, soundVolume:number, restAfterLast:boolean};
 type Phase = {kind:string, name:string, durationSeconds:number, round?:number, exercise?:string};
-export const functionalDefaults: FunctionalSettings = {warmupMinutes:5, exerciseSeconds:90, restSeconds:30, rounds:10, cooldownMinutes:5, exercisesEnabled:false, exercises:'Aufstehen und Hinsetzen vom stabilen Stuhl\nWandliegestütze\nMarschieren am Platz\nLangsames Knieheben\nWadenheben', sound:true, restAfterLast:true};
+export const functionalDefaults: FunctionalSettings = {warmupMinutes:5, exerciseSeconds:90, restSeconds:30, rounds:10, cooldownMinutes:5, exercisesEnabled:false, exercises:'Aufstehen und Hinsetzen vom stabilen Stuhl\nWandliegestütze\nMarschieren am Platz\nLangsames Knieheben\nWadenheben', sound:true, soundVolume:100, restAfterLast:true};
 
 function numberInRange(value:any, min:number, max:number, integer=false): number {
  const n=Number(value);
@@ -42,7 +42,7 @@ export function functionalPhaseAt(phases:Phase[], elapsedMs:number) {
  return {phase:null,index:phases.length,remainingMs:0,totalRemainingMs:0,complete:true};
 }
 function readSettings():FunctionalSettings {
- try { const saved=JSON.parse(localStorage.getItem('functional-timer-settings')||'{}'); const value={...functionalDefaults,...saved}; buildFunctionalPhases(value); return value; }
+ try { const saved=JSON.parse(localStorage.getItem('functional-timer-settings')||'{}'); const value={...functionalDefaults,...saved}; if(typeof value.soundVolume!=='number'||!Number.isFinite(value.soundVolume)||value.soundVolume<0||value.soundVolume>100)value.soundVolume=functionalDefaults.soundVolume; buildFunctionalPhases(value); return value; }
  catch { return {...functionalDefaults}; }
 }
 const timeText=(ms:number)=>{const s=Math.max(0,Math.ceil(ms/1000));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;};
@@ -62,11 +62,12 @@ export const FunctionalTraining = {
   const percent=computed(()=>totalMs.value?Math.min(100,Math.max(0,elapsed.value/totalMs.value*100)):0);
   watch(settings,(value)=>{if(status.value==='done')reset();try{localStorage.setItem('functional-timer-settings',JSON.stringify(value));}catch{}},{deep:true});
   function beep(kind='change'){
-   if(!settings.value.sound||!context||context.state!=='running')return;
-   try{const osc=context.createOscillator(),gain=context.createGain(),now=context.currentTime;osc.type='sine';osc.frequency.value=kind==='done'?880:kind==='count'?600:760;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='done'?.45:.16));osc.connect(gain);gain.connect(context.destination);osc.start(now);osc.stop(now+(kind==='done'?.46:.17));}catch{audioMessage.value='Ton konnte nicht abgespielt werden.';}
+   if(!settings.value.sound||!settings.value.soundVolume||!context||context.state!=='running')return;
+   try{const osc=context.createOscillator(),gain=context.createGain(),now=context.currentTime;osc.type='sine';osc.frequency.value=kind==='done'?880:kind==='count'?600:760;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12*Math.max(0,Math.min(100,settings.value.soundVolume))/100,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(kind==='done'?.45:.16));osc.connect(gain);gain.connect(context.destination);osc.start(now);osc.stop(now+(kind==='done'?.46:.17));}catch{audioMessage.value='Ton konnte nicht abgespielt werden.';}
   }
   async function enableAudio(){
    if(!settings.value.sound){audioMessage.value='Ton ist ausgeschaltet.';return;}
+   if(!settings.value.soundVolume){audioMessage.value='Signallautstärke steht auf 0 %.';return;}
    try{const Audio=(window as any).AudioContext||(window as any).webkitAudioContext;if(!Audio){audioMessage.value='Dieser Browser unterstützt den Timer-Ton nicht.';return;}if(!context)context=new Audio();await context.resume();if(context.state!=='running'){audioMessage.value='Ton konnte nicht aktiviert werden. Bitte Lautstärke und Browser prüfen.';return;}audioMessage.value='Ton aktiviert.';beep('change');}catch{audioMessage.value='Ton konnte nicht aktiviert werden. Bitte Lautstärke und Browser prüfen.';}
   }
   async function releaseWake(){wakeGeneration++;const lock=wake;wake=null;if(lock)try{await lock.release();}catch{}}
@@ -122,8 +123,8 @@ export const FunctionalTraining = {
    <div class="functional-time" aria-label="Verbleibende Zeit">{{timeText(current.remainingMs)}}</div><p>Gesamt verbleibend {{timeText(current.totalRemainingMs)}}</p>
    <div class="functional-progress" role="progressbar" aria-label="Trainingsfortschritt" :aria-valuenow="Math.round(percent)" aria-valuemin="0" aria-valuemax="100"><span :style="{width:percent+'%'}"></span></div>
    <div class="functional-actions"><button v-if="status==='idle'||status==='done'" class="button primary" @click="start">Timer starten</button><button v-if="status==='running'" class="button secondary" @click="pause">Timer pausieren</button><button v-if="status==='paused'" class="button primary" @click="resume">Timer fortsetzen</button><button v-if="status!=='idle'" class="button secondary" @click="reset">Timer zurücksetzen</button></div>
-   <div class="functional-sound"><label class="functional-checkbox"><input type="checkbox" v-model="settings.sound" @change="enableAudio"> Signaltöne</label><button class="button secondary" :disabled="!settings.sound" @click="enableAudio">Ton testen</button><span role="status">{{audioMessage}}</span></div>
-   <p class="functional-note">Für hörbare Signale Browser und Lautstärke eingeschaltet lassen. Bei gesperrtem Bildschirm oder im Hintergrund können Töne verzögert sein.</p><p v-if="wakeMessage" class="functional-note">{{wakeMessage}}</p>
+   <div class="functional-sound"><label class="functional-checkbox"><input type="checkbox" v-model="settings.sound" @change="enableAudio"> Signaltöne</label><button class="button secondary" :disabled="!settings.sound" @click="enableAudio">Ton testen</button><label class="functional-volume">Signallautstärke {{settings.soundVolume}} % <input type="range" min="0" max="100" step="5" v-model.number="settings.soundVolume" :disabled="!settings.sound" aria-label="Signallautstärke" @change="enableAudio"></label><span role="status">{{audioMessage}}</span></div>
+   <p class="functional-note">Der Ton kommt von diesem Gerät: Startest du den Timer auf dem Handy, ertönt er dort. Wenn du nichts hörst, prüfe die Gerätelautstärke und den Lautlos-Modus. Bei gesperrtem Bildschirm oder im Hintergrund können Töne verzögert sein.</p><p v-if="wakeMessage" class="functional-note">{{wakeMessage}}</p>
   </section>
  </section>`
 };

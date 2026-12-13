@@ -20,6 +20,8 @@ if url.scheme != 'http' or url.hostname not in ('localhost', '127.0.0.1') or not
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel='msedge', headless=True)
     page = browser.new_page(viewport={'width': 800, 'height': 850})
+    api_writes = []
+    page.on('request', lambda request: api_writes.append(request.url) if '/api/' in request.url and request.method != 'GET' else None)
     page.route('**/api/**', lambda route: route.abort())
     page.goto(base)
     phases = page.evaluate('''async () => {
@@ -55,12 +57,14 @@ with sync_playwright() as playwright:
       const {FunctionalTraining} = await import('/src/functional-training.ts');
       localStorage.removeItem('functional-timer-settings');
       window.timerBeeps = [];
+      window.timerGainPeaks = [];
+      window.timerOutputConnections = 0;
       window.AudioContext = class {
         state = 'suspended'; currentTime = 0; destination = {};
         async resume() {this.state = 'running';}
         async close() {this.state = 'closed';}
         createOscillator() {return {frequency:{value:0},connect(){},start(){window.timerBeeps.push('tone');},stop(){}};}
-        createGain() {return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}
+        createGain() {const destination=this.destination;return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(value){if(value>.0001)window.timerGainPeaks.push(value);}},connect(target){if(target===destination)window.timerOutputConnections++;}};}
       };
       const root = document.createElement('div'); root.id = 'functional-test'; document.body.appendChild(root);
       window.showFunctional = ref(true);
@@ -68,15 +72,33 @@ with sync_playwright() as playwright:
         template:'<FunctionalTraining v-show="show" />'}).mount(root);
     }''')
     timer = page.locator('#functional-test')
+    expect(timer).to_contain_text('von diesem Gerät')
+    volume = timer.get_by_label('Signallautstärke', exact=True)
+    expect(volume).to_have_value('100')
+    # A test sound is synthesized in this browser and reaches its own audio
+    # destination. The mocked node records the effective gain, not real sound.
+    volume.evaluate("n=>{n.value='50';n.dispatchEvent(new Event('input',{bubbles:true}));}")
+    timer.get_by_role('button', name='Ton testen', exact=True).click()
+    page.wait_for_function('window.timerGainPeaks.length > 0')
+    assert abs(page.evaluate('window.timerGainPeaks.at(-1)') - .06) < 1e-8
+    assert page.evaluate('window.timerOutputConnections') >= 1
+    assert page.evaluate("JSON.parse(localStorage.getItem('functional-timer-settings')).soundVolume") == 50
+    volume.evaluate("n=>{n.value='0';n.dispatchEvent(new Event('input',{bubbles:true}));}")
+    before_zero = page.evaluate('window.timerBeeps.length')
+    timer.get_by_role('button', name='Ton testen', exact=True).click()
+    expect(timer.get_by_role('status').first).to_contain_text('0 %')
+    assert page.evaluate('window.timerBeeps.length') == before_zero
+    volume.evaluate("n=>{n.value='50';n.dispatchEvent(new Event('input',{bubbles:true}));}")
     for label, value in [('Aufwärmen in Minuten','0'), ('Übung in Sekunden','3'),
                          ('Pause in Sekunden','2'), ('Anzahl Runden','2'), ('Cool-down in Minuten','0')]:
         timer.get_by_label(label, exact=True).fill(value)
     expect(timer.get_by_text('Gesamtdauer:', exact=False)).to_contain_text('00:10')
+    before_start = page.evaluate('window.timerBeeps.length')
     timer.get_by_role('button', name='Timer starten', exact=True).click()
     expect(timer.get_by_role('heading', name='Übung', exact=True)).to_be_visible()
     expect(timer.get_by_label('Verbleibende Zeit')).to_have_text('00:03')
     expect(timer.get_by_role('status').first).to_contain_text('Ton aktiviert')
-    assert page.evaluate('window.timerBeeps.length') >= 1
+    assert page.evaluate('window.timerBeeps.length') > before_start
 
     # A long scheduler delay crosses a phase boundary in a single jump.
     page.clock.fast_forward(4000)
@@ -100,12 +122,23 @@ with sync_playwright() as playwright:
     timer.get_by_role('button', name='Timer zurücksetzen', exact=True).click()
     expect(timer.get_by_role('button', name='Timer starten', exact=True)).to_be_visible()
     expect(timer.get_by_label('Signaltöne')).not_to_be_checked()
+    expect(timer.get_by_role('button', name='Ton testen', exact=True)).to_be_disabled()
     settings = page.evaluate("JSON.parse(localStorage.getItem('functional-timer-settings'))")
-    assert settings['rounds'] == 2 and settings['exerciseSeconds'] == 3 and settings['sound'] is False
+    assert settings['rounds'] == 2 and settings['exerciseSeconds'] == 3 and settings['sound'] is False and settings['soundVolume'] == 50
     timer.get_by_role('button', name='Timer starten', exact=True).click()
     page.clock.fast_forward(6000)
     assert page.evaluate('window.timerBeeps.length') == before_mute
     timer.get_by_role('button', name='Timer zurücksetzen', exact=True).click()
+    page.evaluate('''async () => {
+      const {createApp} = await import('/node_modules/.vite/deps/vue.js');
+      const {FunctionalTraining} = await import('/src/functional-training.ts');
+      const root=document.createElement('div');root.id='persisted-test';document.body.appendChild(root);
+      createApp({components:{FunctionalTraining},template:'<FunctionalTraining />'}).mount(root);
+    }''')
+    persisted = page.locator('#persisted-test')
+    expect(persisted.get_by_label('Signallautstärke', exact=True)).to_have_value('50')
+    expect(persisted.get_by_label('Signaltöne')).not_to_be_checked()
+    assert not api_writes, api_writes
 
     # Check the real application shell at the actual Pi touchscreen size. All
     # service data and audio are simulated; no physical bike is contacted.
@@ -168,4 +201,4 @@ with sync_playwright() as playwright:
     expect(panel.get_by_role('button', name='Timer fortsetzen', exact=True)).to_be_visible()
     app.close()
     browser.close()
-    print('Browser OK: 90/30 × 10, pause, mute, Pi 800×480 and mobile navigation 390×844.')
+    print('Browser OK: 90/30 × 10, pause, local audio, volume, mute, persistence, Pi 800×480 and mobile navigation 390×844.')
