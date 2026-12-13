@@ -51,6 +51,7 @@ def test_external_power_ramp():
 def test_control_api_blocks_local_operations_and_stop_revokes(tmp_path, monkeypatch):
     monkeypatch.setattr(main,'DB',tmp_path/'test.db')
     engine = main.Engine()
+    engine.mode = 'demo'  # Isolated simulated test.
     monkeypatch.setattr(main,'engine',engine)
     bridge = engine.zwift = ZwiftBridge(engine)
     bridge.server = FakePeripheral()
@@ -71,6 +72,7 @@ def test_control_ownership_commands_disconnect_and_local_stop(tmp_path,monkeypat
     main.init_db()
     async def run():
         engine = main.Engine()
+        engine.mode = 'demo'  # Isolated simulated test.
         bridge = engine.zwift = ZwiftBridge(engine)
         bridge.server = FakePeripheral()
         a,b = '/org/bluez/hci0/dev_A','/org/bluez/hci0/dev_B'

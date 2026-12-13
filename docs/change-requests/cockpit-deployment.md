@@ -1,5 +1,24 @@
 # Fitness-Cockpit: rücknehmbares Pi-Update
 
+## Automatische Daum-Verbindung, KI-Coach und Funktionstimer am 2026-12-13
+
+Das Paket mit SHA-256 `964bc5d2a828525d0e2db9525d68120a8d8a2cd527a778dea381ebbec0661a1f`
+wurde auf `ghapi3.local` installiert. Die Sicherung liegt unter
+`/home/gha/daum-studio/backups/before-cockpit-20261213-094837-215210`.
+Der Installer bestätigte die Erhaltung von 2 Benutzern, 23 Plänen und 9 Fahrten.
+Im separaten Pi-Stage bestanden 239 Tests, einer wurde übersprungen. Der
+Daum verband sich nach dem Dienststart automatisch; kein Training wurde gestartet.
+Das dedizierte Kioskfenster wurde neu geladen. Die neue Funktionalansicht
+einschließlich Start und Zurücksetzen wurde zusätzlich in einem separaten
+Browser geprüft; POST-Anfragen waren dabei gesperrt.
+
+Die Daum-Abschaltautomatik wurde ausgeschaltet, damit die Verbindungssuche und
+der Funktionstimer auch bei fehlendem Daum-LAN weiterlaufen können. Der separate
+Power-Watch-Dienst und der Display-Idle-Dienst bleiben installiert. Die
+Start/Enter-Taste für die Meldung am Daum, der reale Timer-Ton und das
+Wachhalten des Pi-Displays während eines längeren Timers sind noch nicht am
+Gerät abgenommen. Der externe KI-Coach ist auf dem Pi noch nicht konfiguriert.
+
 ## Bergfahrt und Radanimation am 2026-12-03
 
 Das 45-minütige Berg-/Abfahrtsprofil und die messwertabhängige Radanimation

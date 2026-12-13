@@ -13,6 +13,7 @@ from backend.exports import TCX,EXT
 def client(tmp_path,monkeypatch):
     monkeypatch.setattr(main,'DB',tmp_path/'export.db')
     monkeypatch.setattr(main,'engine',main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 

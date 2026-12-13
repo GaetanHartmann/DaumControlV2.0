@@ -47,23 +47,39 @@ class Daum:
 
     async def command(self, command):
         async with self.lock:
-            if not self.writer:
-                raise ConnectionError('Daum ist nicht verbunden')
-            self.writer.write(frame(command))
+            return await self._command_locked(command)
+
+    async def _command_locked(self, command):
+        if not self.writer:
+            raise ConnectionError('Daum ist nicht verbunden')
+        self.writer.write(frame(command))
+        await self.writer.drain()
+        if await asyncio.wait_for(self.reader.readexactly(1), 4) != b'\x06':
+            raise ConnectionError('Daum hat den Befehl nicht bestätigt')
+        response = await asyncio.wait_for(self.reader.readuntil(b'\x17'), 4)
+        if not response.startswith(b'\x01') or len(response) < 7:
+            raise ValueError('Ungültiger Daum-Antwortrahmen')
+        body, checksum = response[1:-3], response[-3:-1]
+        if checksum != f'{sum(body) % 100:02}'.encode() or body[:3] != command[:3].encode():
+            self.writer.write(b'\x15')
             await self.writer.drain()
-            if await asyncio.wait_for(self.reader.readexactly(1), 4) != b'\x06':
-                raise ConnectionError('Daum hat den Befehl nicht bestätigt')
-            response = await asyncio.wait_for(self.reader.readuntil(b'\x17'), 4)
-            if not response.startswith(b'\x01') or len(response) < 7:
-                raise ValueError('Ungültiger Daum-Antwortrahmen')
-            body, checksum = response[1:-3], response[-3:-1]
-            if checksum != f'{sum(body) % 100:02}'.encode() or body[:3] != command[:3].encode():
-                self.writer.write(b'\x15')
-                await self.writer.drain()
-                raise ValueError('Daum-Prüfsumme oder Antwortbefehl ungültig')
-            self.writer.write(b'\x06')
-            await self.writer.drain()
-            return body[3:].decode('ascii')
+            raise ValueError('Daum-Prüfsumme oder Antwortbefehl ungültig')
+        self.writer.write(b'\x06')
+        await self.writer.drain()
+        return body[3:].decode('ascii')
+
+    async def press_enter(self):
+        # SP-KOMM-PM1 §2.1.8: E is Start/Enter; P is press, R release.
+        # Keep the pair together, including on a failed press response. An ACK
+        # only confirms the key command, not the contents of the screen.
+        async with self.lock:
+            press = release = None
+            try:
+                press = await self._command_locked('U10EP')
+            finally:
+                release = await self._command_locked('U10ER')
+            if press.strip() != 'EP' or release.strip() != 'ER':
+                raise ConnectionError('Daum hat Start/Enter nicht bestätigt')
 
     async def set_power(self, watts):
         control = await self.command('S201')

@@ -352,9 +352,9 @@ def install_routes(app, get_engine, database, require_expected_user, require_use
                     raise HTTPException(409, 'Profil oder Konfiguration geändert. Zuerst erneut prüfen.')
                 if engine.mode != 'demo':
                     if not engine.connected:
-                        raise HTTPException(422, 'Ergometer nicht verbunden. Verbinden oder bewusst Demo wählen.')
+                        raise HTTPException(422, 'Ergometer nicht verbunden. Die automatische Verbindung läuft.')
                     if 'power' not in engine.connector.capabilities.get('control', []):
-                        raise HTTPException(422, 'Gerät unterstützt keine Wattsteuerung. Demo/Vorschau verwenden.')
+                        raise HTTPException(422, 'Gerät unterstützt keine Wattsteuerung. Bitte ein geeignetes Gerät verbinden.')
                 if body.training_mode == 'hr' and (not engine.profile.hr_max or not engine.profile.hr_ceiling or engine.hr.value() is None or engine.hr.age() >= 3):
                     raise HTTPException(422, 'Pulsmodus benötigt persönliche Pulsgrenzen und ein frisches Sensorsignal.')
                 db.execute('UPDATE plan_checks SET status=? WHERE plan_id=? AND user_id=?', ('ready', plan_id, engine.user_id))

@@ -21,7 +21,7 @@ Weboberfläche: http://ghapi3.local:8000. API-Dokumentation: `/docs`. SQLite spe
 Neu am 09.11.: getrennte Vollbildansichten für **Zeitachse** und **alle Kennzahlen**, erreichbar über die beiden ⛶-Knöpfe im Training. Pause/Stopp bleiben sichtbar, Wattregler lassen sich aufklappen. Unter **Strecken** stehen zwei offline geladene OSM-Runden mit amtlichen Höhen bereit. [Bedienung](../docs/USER_GUIDE.md), [Vollbilddetails](../docs/research/fullscreen-cockpit.md), [Streckendaten und Lizenzen](../docs/research/route-data-2026-11-09.md).
 
 - Wattsteuerung 25–400 W (bewusst konservative App-Grenze), freie Trainings und zeitbasierte Trainingspläne. Pause und Stopp setzen bei echtem Bike 25 W und Stopp gibt anschließend die Steuerung ans Cockpit zurück. Ein Verbindungsabbruch kann nicht garantieren, dass das Bike einen Stopp empfängt: am Cockpit bedienbar halten.
-- Standard ist **Demo**. Leistung, Kadenz und Geschwindigkeit sind dabei simuliert und entsprechend gekennzeichnet. Kein künstlicher Puls.
+- Die App versucht automatisch, eine Verbindung zum Daum aufzubauen und nach einem Verbindungsverlust wiederherzustellen. Ein unterbrochenes Training wird dabei nicht automatisch fortgesetzt.
 - Daum-Premium-TCP-Adapter mit V00-Prüfung, S20/S23-Steuerung, X70-Livewerten, Prüfsummen, Bestätigungen und Zeitlimits. Gegen Mock-TCP getestet, echter 8i-Test steht aus. Erfordert Pi-LAN 192.168.10.2/24, Bike 192.168.10.1/24, Fernsteuerung EIN, Bedienung sperren AUS, Automatisch, Standardprotokoll, Port 51955. WLAN behält die Standardroute; LAN braucht kein Gateway.
 - Garmin: BLE Heart Rate Service über Bleak. Suche und Verbindung laufen auf dem Server/Pi. Nur Gurte mit Bluetooth, nicht reine ANT+-Gurte. Livewerte verfallen nach 10 Sekunden ohne Signal. Physischer Garmin-Test steht aus.
 - **Zwift FTMS (Testversion)**: Direkter BlueZ-GATT-Server über dbus-next, unabhängig von Bleak. Dienste: Fitness Machine, Cycling Power, Heart Rate. BLE-Sender zuerst starten, dann Zwift-Steuerung explizit freigeben. In Zwift `Fitness-Cockpit` als Leistungsquelle und steuerbaren Trainer wählen. ERG-Vorgaben 25–400 W, SIM-Road-Load-Modell mit Fahrer-/Radgewicht, Wind, Steigung, Crr und Cw. Leistungsänderungen maximal 25 W/s. Nur ein BLE-Gerät darf steuern; lokale Pläne und Wattbedienung sind während der Freigabe gesperrt. Lokaler Stopp, Verbindungsabbruch und fehlende Indikationsbestätigung stoppen das Training und entziehen die Freigabe. BLE-Wiederverbindung startet kein Training automatisch. Noch keine Bluetooth-Zertifizierung oder praktische Prüfung in Zwift.
@@ -74,7 +74,7 @@ Trainings- und FTMS-Backend-Tests auf Windows und ARM64-Pi bestanden. Tatsächli
 
 ### Zwift benutzen
 
-1. Daum verbinden (oder bewusst die Demo benutzen).
+1. Daum einschalten und die automatische Verbindung abwarten.
 2. Verbindungen → Zwift Connect → BLE-Sender starten.
 3. Fahrer- und Radgewicht eintragen; Zwift-Steuerung freigeben.
 4. In Zwift Fitness-Cockpit sowohl als Leistungsquelle als auch als steuerbaren Trainer wählen; optional Kadenz und Herzfrequenz.
@@ -99,7 +99,7 @@ Trainings- und FTMS-Backend-Tests auf Windows und ARM64-Pi bestanden. Tatsächli
 
 Oben im Kopfbereich den Benutzer auswählen. Unter „Profile“ neue Benutzer anlegen, umbenennen und eigene FTP-, Ausgangsleistungs- und Pulswerte speichern. Der aktive Benutzer bleibt nach einem Neustart erhalten. Die Auswahl gilt gemeinsam für alle Bediengeräte am selben Bike. Während einer Fahrt oder freigegebener Zwift-Steuerung ist der Wechsel gesperrt. Bestehende Werte und Aktivitäten werden einmalig dem Benutzer „Standard“ zugeordnet. Aktivitäten werden nach aktivem Benutzer angezeigt; dies ist keine Anmeldung oder Zugriffstrennung. Trainingspläne bleiben gemeinsam nutzbar und werden mit den persönlichen Werten berechnet.
 
-„Ride starten“ öffnet zuerst den Vorabcheck. Dort Benutzer, Plan, Demo/Daum und Pulssignal prüfen, bei Bedarf Daum oder einen Bluetooth-Pulssensor verbinden und dann „Training jetzt starten“ wählen. Watttraining geht auch ohne Pulsgurt, Pulssteuerung benötigt ein frisches Signal und persönliche Pulsgrenzen. Fehler bleiben im Dialog sichtbar.
+„Training starten“ prüft den gewählten Plan und die persönlichen Grenzen und startet direkt, sobald der Daum verbunden ist. Watttraining geht auch ohne Pulsgurt, Pulssteuerung benötigt ein frisches Signal und persönliche Pulsgrenzen. Fehlende Voraussetzungen werden angezeigt.
 
 Apple Watch: Die App unterstützt keine native GymKit-Kopplung. Eine BLE-Brücke wie HeartCast auf iPhone und Watch kann das Pulssignal als Bluetooth-Sensor bereitstellen: Übertragung dort starten, iPhone nahe am Pi halten, im Vorabcheck suchen und den HeartCast-Sensor verbinden. Anleitung: https://www.heartcast.app/faq-help-support-issues/ . Die konkrete Kombination mit dem Pi ist noch nicht praktisch geprüft.
 

@@ -2,7 +2,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import './timeline-responsive.css';
 
 export const WorkoutTimeline = {
- props: {steps:{default:()=>[]},elapsed:{default:0},samples:{default:()=>[]},power:{default:null},heartRate:{default:null},live:{default:false},target:{default:0},ftp:{default:150},controlEvents:{default:()=>[]},offset:{default:0},limits:{default:()=>({minimum:0,maximum:1000})},preserveAspect:{default:false}},
+ props: {steps:{default:()=>[]},elapsed:{default:0},samples:{default:()=>[]},power:{default:null},reportedPower:{default:null},heartRate:{default:null},live:{default:false},target:{default:0},ftp:{default:150},controlEvents:{default:()=>[]},offset:{default:0},limits:{default:()=>({minimum:0,maximum:1000})},preserveAspect:{default:false}},
  setup(props:any){
   const svgElement=ref<SVGSVGElement|null>(null),size=ref({width:900,height:250});
   let observer:ResizeObserver|undefined;
@@ -17,8 +17,8 @@ export const WorkoutTimeline = {
   const stored=(key:string,options:number[])=>{try{const value=Number(localStorage.getItem(key));return options.includes(value)?value:0;}catch{return 0;}};
   const timeGrid=ref(stored('studio-timeline-time-grid',timeOptions));
   const wattGrid=ref(stored('studio-timeline-watt-grid',wattOptions));
-  const flag=(key:string)=>{try{return localStorage.getItem(key)==='true';}catch{return false;}};
-  const markerPower=ref(flag('studio-marker-power')),markerPulse=ref(flag('studio-marker-pulse'));
+  const flag=(key:string,fallback=false)=>{try{const value=localStorage.getItem(key);return value===null?fallback:value==='true';}catch{return fallback;}};
+  const markerPower=ref(flag('studio-marker-power',true)),markerPulse=ref(flag('studio-marker-pulse'));
   watch(markerPower,value=>{try{localStorage.setItem('studio-marker-power',String(value));}catch{}});
   watch(markerPulse,value=>{try{localStorage.setItem('studio-marker-pulse',String(value));}catch{}});
   watch(timeGrid,value=>{try{localStorage.setItem('studio-timeline-time-grid',String(value));}catch{}});
@@ -58,7 +58,7 @@ export const WorkoutTimeline = {
   const manualEvents=computed(()=>props.controlEvents.filter((e:any)=>e.event==='requested'&&(e.source==='manual_slider'||e.source==='manual_button')&&Number.isFinite(e.elapsed_seconds)));
   const line=(field:number)=>{let drawing=false;return [...props.samples,...(props.live?[[props.elapsed,props.power,props.target]]:[])].map((s:any)=>{if(s[field]==null||!Number.isFinite(s[field])){drawing=false;return '';}const segment=(drawing?'L':'M')+x(s[0])+','+y(s[field]);drawing=true;return segment;}).join(' ');};
   const markerX=computed(()=>Math.max(layout.value.left+27,Math.min(layout.value.right-27,x(props.elapsed))));
-  const badgeX=computed(()=>Math.max(layout.value.left,Math.min(layout.value.right-90,x(props.elapsed)-45)));
+  const badgeX=computed(()=>Math.max(layout.value.left,Math.min(layout.value.right-106,x(props.elapsed)-53)));
   return {svgElement,size,layout,compact,short,total,maxW,x,y,blocks,line,manualEvents,timeGrid,wattGrid,markerPower,markerPulse,timeTicks,wattTicks,timeLabels,wattLabels,formatDuration,formatTime,markerX,badgeX,gridOpacity,selectedStep,selectedIndex,selectBlock,selectAt,adjacent};
  },
  template:`<div class="workout-timeline responsive-timeline" :class="{'timeline-compact':compact,'timeline-short':short}" :data-responsive-mode="compact?'compact':'wide'" :data-chart-width="size.width" :data-chart-height="size.height">
@@ -79,7 +79,7 @@ export const WorkoutTimeline = {
     <g v-for="(event,index) in manualEvents" :key="'manual'+index" class="manual-event-marker"><path :d="'M'+x(event.elapsed_seconds)+' '+layout.top+'V'+layout.bottom" stroke="#b47b2f" stroke-dasharray="2 5" opacity=".55"/><circle :cx="x(event.elapsed_seconds)" :cy="y(event.requested_target_watts)" r="4" fill="#b47b2f"><title>Manuell · {{event.requested_target_watts}} W bei {{formatTime(event.elapsed_seconds)}}</title></circle></g>
     <text v-if="short&&!wattLabels.includes(maxW)" :x="layout.left-8" :y="layout.top+4" text-anchor="end" class="axis-label watt-axis-label">{{maxW}}</text>
     <path :d="'M'+x(elapsed)+' '+(short?18:layout.top-13)+'V'+(layout.bottom+4)" stroke="#244e39" stroke-width="2"/><circle :cx="x(elapsed)" :cy="short?18:layout.top-15" r="4" fill="#244e39"/><text :x="markerX" :y="short?12:layout.top-25" text-anchor="middle" class="now-label">{{Math.floor(elapsed/60)}}:{{Math.floor(elapsed%60).toString().padStart(2,'0')}}</text>
-    <g v-if="(markerPower||markerPulse)&&!short" class="marker-values" :transform="'translate('+badgeX+','+(layout.top+4)+')'"><rect width="90" :height="markerPower&&markerPulse?40:23" rx="4" fill="#fffef4" stroke="#9bb28c"/><text v-if="markerPower" x="45" y="16" text-anchor="middle">{{live&&power!=null?power+' W':'W: —'}}</text><text v-if="markerPulse" x="45" :y="markerPower?33:16" text-anchor="middle">{{live&&heartRate!=null?heartRate+' bpm':'Puls: —'}}</text></g>
+    <g v-if="markerPower||markerPulse" class="marker-values" :transform="'translate('+badgeX+','+(layout.top+4)+')'"><rect width="106" :height="markerPower&&markerPulse?40:23" rx="4" fill="#fffef4" stroke="#9bb28c"/><text v-if="markerPower" x="53" y="16" text-anchor="middle">{{live&&power!=null?power+' W':live&&reportedPower!=null?'Gerät: '+reportedPower+' W':'W: —'}}</text><text v-if="markerPulse" x="53" :y="markerPower?33:16" text-anchor="middle">{{live&&heartRate!=null?heartRate+' bpm':'Puls: —'}}</text></g>
     <g v-for="seconds in timeLabels" :key="seconds"><text :x="x(seconds)" :y="short?layout.height-5:layout.bottom+22" :text-anchor="seconds===total?'end':seconds===0?'start':'middle'" class="axis-label time-axis-label">{{formatTime(seconds)}}{{seconds===total?' min':''}}</text></g>
    </svg>
   </div>

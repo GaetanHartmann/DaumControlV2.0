@@ -177,13 +177,16 @@ def visible_plans(db):
 
 
 class Engine:
+    DAUM_RETRY_DELAY = 5
+
     def __init__(self):
         self.lock = asyncio.Lock()
         self.hr_lock = asyncio.Lock()
+        self.daum_connect_lock = asyncio.Lock()
         self.daum = Daum()
         self.connector = DaumConnector(self.daum)
         self.hr = HeartRate()
-        self.mode = 'demo'
+        self.mode = 'daum'
         self.running = False
         self.paused = False
         self.target = 100
@@ -240,6 +243,57 @@ class Engine:
         self.session_state = 'idle'
         self.command_in_flight = False
         self.stop_requested = False
+
+    async def connect_daum(self):
+        # A manual connection request and the background retry share one socket.
+        # Do not hold the engine lock during the potentially slow LAN handshake.
+        async with self.daum_connect_lock:
+            if self.connected:
+                return
+            self.connection_event('daum', 'connect', 'connecting', 'Daum wird verbunden')
+            try:
+                await asyncio.wait_for(self.connector.close(), 3)
+                await asyncio.wait_for(self.connector.connect(), 12)
+            except Exception as exc:
+                with contextlib.suppress(Exception):
+                    await asyncio.wait_for(self.connector.close(), 3)
+                self.error = f'Daum nicht erreichbar: {str(exc) or "Zeitüberschreitung"}'
+                self.connection_event('daum', 'finished', 'failed', self.error)
+                raise
+            # Never replay a target or override left by an earlier connection.
+            self.applied_target_watts = None
+            self.target_confirmation_source = None
+            self.target_confirmation_detail = None
+            self.clear_override('safety')
+            self.target = self.safe_power()
+            self.last_target = None
+            self.target_command_status = 'idle'
+            self.connected = True
+            if self.error.startswith(('Daum nicht erreichbar:', 'Verbindung unterbrochen:')):
+                self.error = ''
+            self.connection_event('daum', 'finished', 'connected', 'Daum verbunden')
+
+    async def reconnect_daum(self):
+        while True:
+            if self.mode == 'daum' and not self.connected and not self.running:
+                try:
+                    await self.connect_daum()
+                except Exception:
+                    pass
+            elif self.mode == 'daum' and self.connected and not self.running:
+                # Poll an idle connection as well, so reconnect also works if
+                # the bike is powered off before a training session starts.
+                async with self.lock:
+                    if self.connected and not self.running:
+                        try:
+                            await asyncio.wait_for(self.connector.ping(), 3)
+                        except Exception as exc:
+                            self.error = f'Verbindung unterbrochen: {str(exc) or "Zeitüberschreitung"}'
+                            with contextlib.suppress(Exception):
+                                await asyncio.wait_for(self.connector.close(), 3)
+                            self.connected = False
+                            self.connection_event('daum', 'heartbeat', 'failed', self.error)
+            await asyncio.sleep(self.DAUM_RETRY_DELAY)
 
     def reset_recording(self):
         if self.pending_save is not None:
@@ -803,11 +857,11 @@ class Engine:
                     self.available_metrics = set()
                     self.last_measurement_at = None
                     await self.stop(reason='error')
-                    self.connected = False
                     self.applied_target_watts = None
                     self.target_confirmation_source = None
                     self.target_confirmation_detail = None
                     await self.connector.close()
+                    self.connected = False
                 if self.zwift:
                     try:
                         self.zwift.publish(self.snapshot())
@@ -832,10 +886,14 @@ async def lifespan(app):
         engine.user_id = user['id']
         engine.profile = TrainingProfile.model_validate_json(user['profile'])
     task = asyncio.create_task(engine.loop())
+    reconnect_task = asyncio.create_task(engine.reconnect_daum())
     yield
     task.cancel()
+    reconnect_task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task
+    with contextlib.suppress(asyncio.CancelledError):
+        await reconnect_task
     await engine.stop(save=False)
     await engine.connector.close()
     await engine.hr.disconnect()
@@ -964,6 +1022,23 @@ async def profile():
 @app.get('/api/power-settings')
 async def power_settings():
     return read_power_settings(POWER_CONFIG)
+
+
+@app.post('/api/daum/enter')
+async def daum_enter(body: ConnectionRequest):
+    # This is a physical Start/Enter key, not a way to inspect the screen.
+    # Serialize it with starting a workout or granting remote control.
+    async with engine.lock:
+        require_expected_user(body.expected_user_id)
+        if engine.running or engine.locally_locked() or engine.control_owner == 'zwift':
+            raise HTTPException(409, 'Start/Enter nur bei gestopptem Training und gesperrter Zwift-Steuerung')
+        if engine.mode != 'daum' or not engine.connected or not isinstance(engine.connector, DaumConnector):
+            raise HTTPException(409, 'Daum ist nicht verbunden')
+        try:
+            await engine.connector.device.press_enter()
+        except Exception as error:
+            raise HTTPException(503, f'Start/Enter konnte nicht bestätigt werden: {error}')
+        return engine.snapshot()
 
 
 @app.post('/api/power-settings')
@@ -1200,24 +1275,13 @@ async def mode(body: Mode):
             raise HTTPException(409, 'Zwift-Steuerung vor dem Moduswechsel sperren')
         if engine.running:
             raise HTTPException(409, 'Training vor dem Moduswechsel beenden')
-        await engine.connector.close()
-        engine.connected = False
-        engine.applied_target_watts = None
-        engine.target_confirmation_source = None
-        engine.target_confirmation_detail = None
-        engine.clear_override('safety')
-        engine.target = engine.safe_power()
-        engine.last_target = None
-        engine.target_command_status = 'idle'
-        engine.mode, engine.error = body.mode, ''
-        if body.mode == 'daum':
-            try:
-                await engine.connector.connect()
-                engine.connected = True
-            except Exception as exc:
-                reason=str(exc) or 'Zeitüberschreitung – keine Antwort vom Daum'
-                engine.error = f'Daum nicht erreichbar: {reason}'
-                raise HTTPException(503, engine.error)
+        if body.mode != 'daum':
+            raise HTTPException(409, 'Der Demo-Modus ist nicht mehr verfügbar')
+        engine.mode = 'daum'
+    try:
+        await engine.connect_daum()
+    except Exception:
+        raise HTTPException(503, engine.error)
     return engine.snapshot()
 
 
@@ -1240,19 +1304,8 @@ async def connect_all(body: ConnectionRequest):
                     if engine.mode == 'daum' and engine.connected:
                         message = 'Daum bereits verbunden'
                     else:
-                        engine.connected, engine.mode, engine.error = False, 'daum', ''
-                        engine.applied_target_watts = None
-                        engine.target_confirmation_source = None
-                        engine.target_confirmation_detail = None
-                        engine.clear_override('safety')
-                        engine.target = engine.safe_power()
-                        engine.last_target = None
-                        engine.target_command_status = 'idle'
-                        engine.connection_event(device, 'close', 'connecting')
-                        await asyncio.wait_for(engine.connector.close(), 3)
-                        engine.connection_event(device, 'connect', 'connecting')
-                        await asyncio.wait_for(engine.connector.connect(), 12)
-                        engine.connected = True
+                        engine.mode = 'daum'
+                        await engine.connect_daum()
                         message = 'Daum verbunden'
                 elif device == 'hr':
                     async with engine.hr_lock:
@@ -1283,10 +1336,7 @@ async def connect_all(body: ConnectionRequest):
             except Exception as exc:
                 detail = str(exc) or 'Zeitüberschreitung'
                 if device == 'daum':
-                    engine.error = f'Daum nicht erreichbar: {detail}'
-                    detail = engine.error
-                    with contextlib.suppress(Exception):
-                        await asyncio.wait_for(engine.connector.close(), 3)
+                    detail = engine.error or f'Daum nicht erreichbar: {detail}'
                 elif device == 'zwift' and engine.zwift:
                     with contextlib.suppress(Exception):
                         await asyncio.wait_for(engine.zwift.stop(), 5)
@@ -1413,7 +1463,7 @@ async def zwift_control(body: ZwiftControl):
             if engine.running:
                 raise HTTPException(409, 'Training vor der Freigabe beenden')
             if engine.mode == 'daum' and not engine.connected:
-                raise HTTPException(409, 'Zuerst Daum verbinden oder Demo wählen')
+                raise HTTPException(409, 'Daum wird automatisch verbunden. Bitte kurz warten.')
             engine.rider_kg, engine.bike_kg = body.rider_kg, body.bike_kg
             engine.remote_target = 100
             engine.remote_mode = 'ERG'

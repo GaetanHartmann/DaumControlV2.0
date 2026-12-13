@@ -9,6 +9,7 @@ from backend import main
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'routes.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as value:
         yield value
 

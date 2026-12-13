@@ -1,6 +1,6 @@
 # Fitness-Cockpit – Projektgedächtnis und Übergabe
 
-**Stand: 03.12.2026.** Diese Datei fasst die jüngsten Entscheidungen und den
+**Stand: 13.12.2026.** Diese Datei fasst die jüngsten Entscheidungen und den
 Arbeitsstand für eine neue Sitzung oder einen anderen Rechner zusammen. Sie ist
 ein Einstieg; bei Widersprüchen zählen der aktuelle Code, Git-Status und der
 tatsächlich geprüfte Gerätezustand. Keine Kennwörter, privaten Schlüssel oder
@@ -65,6 +65,22 @@ Dokumentation sind maßgeblich; keine zweite parallele Trainingsanwendung bauen.
   an externe KI-Dienste und keine direkten Gerätebefehle durch KI. Zwei reale,
   offline nutzbare OSM-Rundstrecken mit Höhenprofil sind vorbereitet. Eine
   interaktive 3D-Fahrt ist noch **nicht** implementiert.
+- Die App versucht den Daum im Hintergrund automatisch zu verbinden und nach
+  einem Verbindungsverlust wieder zu erreichen. Ein Training wird dadurch nicht
+  automatisch gestartet oder fortgesetzt. Die reguläre Oberfläche bietet keinen
+  Demo-Modus mehr. Die Wattanzeige am Zeitmarker zeigt unverifizierte Daum-Werte
+  als Gerätemeldung und auch in der kompakten Zeitachse.
+- „Funktional“ bietet einen browserlokalen Intervall-Timer mit einstellbaren
+  Aufwärm-, Übungs-, Pausen- und Cool-down-Zeiten, Runden, Signaltönen und
+  optionalen bearbeitbaren Übungsvorschlägen. Voreinstellung: fünf Minuten
+  Aufwärmen, zehnmal 90 Sekunden Übung und 30 Sekunden Pause und fünf Minuten
+  Cool-down. Einstellungen bleiben im jeweiligen Browser erhalten; der laufende
+  Timer wird beim Neuladen nicht fortgesetzt. Ob Ton und Wachhalten des Displays
+  am Pi zuverlässig funktionieren, ist noch am Gerät zu prüfen.
+- Der KI-Coach kann eine ausgewählte abgeschlossene reale Radeinheit nach
+  ausdrücklicher Einwilligung extern auswerten. Der externe API-Zugang ist auf
+  dem Pi aktuell nicht konfiguriert; der lokale Vorschlagsdienst benötigt keinen
+  Schlüssel. Unverifizierte Wattwerte werden nicht als Messleistung übertragen.
 
 ## Hardwaregrenzen und Sicherheit
 
@@ -83,6 +99,13 @@ Dokumentation sind maßgeblich; keine zweite parallele Trainingsanwendung bauen.
 - Keine automatische Wiederaufnahme eines Trainings nach Reload, Reconnect oder
   Gerätefehler. Bei einem Verbindungsverlust kann die App die Ausführung eines
   Gerätebefehls nicht garantieren; das physische Cockpit bleibt maßgeblich.
+- Unter „Verbindungen“ kann man bei gestoppter Fahrt die Daum-Taste Start/Enter
+  ausdrücklich fernbedienen. Die App erkennt den Bildschirminhalt nicht; ob sich
+  die Gesundheitsmeldung damit schließen lässt und vorher eine Verbindung möglich
+  ist, muss am Gerät geprüft werden. Keine automatische Bestätigung auslösen.
+- Die Daum-Abschaltautomatik wurde auf Wunsch für die dauerhafte Verbindungssuche
+  deaktiviert. Wenn sie später aktiviert wird, kann sie den Pi nach fünf Minuten
+  ohne Daum-LAN auch während eines browserlokalen Funktionaltimers abschalten.
 
 ## Idee für die nächste 3D-Phase
 
@@ -106,7 +129,18 @@ OpenStreetMap-Namensnennung beachten.
 
 ## Letzte Prüfungen und Deployment
 
-Am 03.12.2026 wurde das Bergfahrt-/Animationspaket mit SHA-256
+Am 13.12.2026 wurde das Paket mit automatischer Daum-Verbindung, Zeitmarker-
+Wattanzeige, manueller Start/Enter-Fernbedienung, KI-Fahrtauswertung und
+Funktionaltimer auf dem Pi installiert. Das Rücknahmeverzeichnis ist
+`/home/gha/daum-studio/backups/before-cockpit-20261213-094837-215210`.
+Die Pi-Stage-Prüfung bestand mit 239 Tests und einem übersprungenen Test. Die
+zuvor vorhandenen 2 Benutzer, 23 Pläne und 9 Fahrten blieben erhalten. Der Daum
+war nach dem Update verbunden; ein Training lief nicht. Die Abschaltautomatik
+wurde für die gewünschte dauerhafte Verbindungssuche deaktiviert. Die externe
+KI-API war nicht konfiguriert. Eine praktische Abnahme der Tonausgabe, des
+Bildschirm-Wachhaltens und der Start/Enter-Taste am Daum steht noch aus.
+
+Am 03.12.2026 wurde zuvor das Bergfahrt-/Animationspaket mit SHA-256
 `6a72f0458b6f53974d64494980a9a9ef94fe968f49fecc8ff1aabe555ea7fb6d`
 auf dem Pi installiert. Das vorhandene Rücknahmeverzeichnis ist
 `~/daum-studio/backups/before-cockpit-20261203-144520-459312`. Dabei wurden

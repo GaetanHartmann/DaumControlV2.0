@@ -12,6 +12,7 @@ from backend.devices import frame, parse_training, parse_heart_rate, Daum
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'test.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 

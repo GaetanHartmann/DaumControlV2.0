@@ -18,6 +18,7 @@ from backend.training import TrainingProfile
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'live-control.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 
@@ -180,6 +181,7 @@ def test_later_request_while_old_command_in_flight_remains_pending_until_ack():
 def test_demo_never_claims_real_applied_target_or_confuses_measured():
     async def run():
         engine=main.Engine()
+        engine.mode = 'demo'  # Isolated simulated test.
         engine.running=True
         engine.power=81
         engine.request_target(155,'manual_slider',manual=True)
@@ -238,6 +240,7 @@ def test_persistent_control_events_and_original_plan_survive_edit(client):
 def test_hr_safety_clears_override_and_requires_explicit_resume_on_stale_signal():
     async def run():
         engine=main.Engine()
+        engine.mode = 'demo'  # Isolated simulated test.
         engine.profile=TrainingProfile(hr_max=180,hr_ceiling=170)
         engine.running=True
         engine.training_mode='hr'

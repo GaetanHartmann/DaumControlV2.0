@@ -7,12 +7,13 @@ Version **2.0.0** · [MIT-Lizenz](LICENSE) · [Release Notes](RELEASE_NOTES.md)
 ## Funktionen
 
 - Freies Watttraining und Trainingspläne von 20 bis 60 Minuten, auch ohne FTP und Pulsgurt.
+- Funktionales Training mit einstellbarem Intervall-Timer, Signaltönen und optionalen Übungsvorschlägen.
 - Sechs virtuelle Bergstrecken mit Auffahrten, Abfahrten und abgestuften Wattkurven.
 - Zeitachse mit einstellbarem Zeit-/Wattraster, Stufendauer und Livewerten.
 - Benutzerprofile, persönliche Leistungsanpassung und optionale Pulssteuerung mit Bluetooth-Sensor.
 - Aktivitäten mit TCX-, CSV- und JSON-Export sowie Löschen einzelner Fahrten.
 - Optionales Herunterfahren nach fünf Minuten ohne Daum-LAN; Schalter in der App und auf dem Pi-Desktop.
-- Demo-Modus und experimentelle Zwift-FTMS-Anbindung über Bluetooth.
+- Automatische Daum-Verbindung und experimentelle Zwift-FTMS-Anbindung über Bluetooth.
 - Kompakte Trainingswerte mit Quellenangaben, schaltbare Watt-/Pulswerte am Zeitmarker und gespeicherte Abschlussauswertung.
 - Trainingsgenerator, persönlicher Trainingsplan, optionale Kraftblöcke und manuelle Laufbanderfassung.
 - Herstellerunabhängiger Connector-Vertrag; Apple-/mobile Sensorbrücken liegen als gesonderte, noch nicht am Gerät geprüfte Spikes vor.
@@ -47,7 +48,7 @@ npm.cmd --prefix frontend run build
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Danach `http://127.0.0.1:8000` öffnen. Der erste Start verwendet Demo-Daten. Die App ist für ein vertrauenswürdiges Heimnetz vorgesehen und implementiert keine Benutzeranmeldung. Keine direkte Internetfreigabe des laufenden Servers einrichten.
+Danach `http://127.0.0.1:8000` öffnen. Die App versucht im Hintergrund, den Daum zu verbinden. Die App ist für ein vertrauenswürdiges Heimnetz vorgesehen und implementiert keine Benutzeranmeldung. Keine direkte Internetfreigabe des laufenden Servers einrichten.
 
 Ohne FTP werden sichtbar gekennzeichnete Beispiel-Wattwerte verwendet; es wird keine FTP geschätzt oder im Profil erfunden. Die lokalen Bergstrecken sind zeitbasierte Wattprogramme mit virtuellen Steigungen. Ein echter Bike-Stopp kann bei Verbindungsverlust nicht garantiert werden; das Cockpit muss bedienbar bleiben.
 

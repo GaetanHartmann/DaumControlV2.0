@@ -13,6 +13,7 @@ from backend.training import PulseController, TrainingProfile, resolve_plan, tem
 def client(tmp_path,monkeypatch):
     monkeypatch.setattr(main,'DB',tmp_path/'training.db')
     monkeypatch.setattr(main,'engine',main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 

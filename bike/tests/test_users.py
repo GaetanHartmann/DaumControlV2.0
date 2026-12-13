@@ -13,6 +13,7 @@ from backend.zwift import ZwiftBridge
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'users.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 
@@ -64,6 +65,7 @@ def test_active_user_and_values_survive_restart(client, monkeypatch):
     client.post(f'/api/users/{user_id}/activate', json={})
     client.post('/api/profile', json={'ftp_watts': 175, 'hr_max': 180, 'hr_ceiling': 165})
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as restarted:
         assert restarted.get('/api/users').json()['active_user_id'] == user_id
         assert restarted.get('/api/session').json()['active_user_id'] == user_id
@@ -85,6 +87,7 @@ def test_legacy_migration_preserves_values_and_rides(tmp_path, monkeypatch):
         db.execute('CREATE TABLE rides (id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP, seconds REAL, distance REAL, energy REAL, mode TEXT)')
         db.execute("INSERT INTO rides (seconds,distance,energy,mode) VALUES (30,0.1,2,'demo')")
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         assert client.get('/api/profile').json()['ftp_watts'] == 190
         assert len(client.get('/api/rides').json()) == 1
@@ -161,6 +164,8 @@ def test_power_adjustment_is_personal_and_survives_restart(client, monkeypatch):
     client.post('/api/stop')
 
     monkeypatch.setattr(main, 'engine', main.Engine())
+
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as restarted:
         assert restarted.get('/api/profile').json()['power_adjustment_watts'] == -20
         assert next(p for p in restarted.get('/api/plans').json() if p['id'] == plan_id)['steps'][0]['watts'] == 80

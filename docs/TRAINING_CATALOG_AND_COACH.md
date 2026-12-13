@@ -61,6 +61,13 @@ und wird beim nächsten Start automatisch erneut geprüft.
 
 ## Optionaler externer OpenAI-Adapter
 
+Im KI-Coach kann außerdem eine abgeschlossene reale Radeinheit ausgewählt und
+nach ausdrücklicher Freigabe ausgewertet werden. Für diese Anfrage werden nur
+die angezeigten zusammengefassten Werte dieser Einheit übertragen, keine Namen
+oder vollständigen Messspuren. Unverifizierte Wattangaben bleiben dabei von
+gemessener Leistung getrennt. Das Ergebnis ist eine Orientierung und löst
+weder eine Gerätesteuerung noch eine automatische Trainingsänderung aus.
+
 Nur der Backendprozess liest `OPENAI_API_KEY` und `OPENAI_MODEL`. Ohne beide
 Werte meldet die API den externen Provider als nicht konfiguriert. Es gibt
 keinen eingebauten Modell-Fallback und keinen automatischen externen Aufruf.
@@ -102,6 +109,15 @@ Messabdeckung, geplante/angeforderte Leistungsbereiche, manuelle Eingriffe,
 Pausen und Häufigkeit der letzten 14 Tage. Namen, Körpermaße, Geburtsdaten,
 Sensoradressen und vollständige Messspuren werden nicht versendet.
 
+Der KI-Coach kann nach einer gesonderten Freigabe auch eine einzelne ausgewählte,
+abgeschlossene reale Radeinheit auswerten. Dazu übermittelt der Server nur Dauer,
+Abschlussgrund, verfügbare Mittelwerte für Puls, Kadenz und verifizierte Leistung
+sowie deren Messabdeckung. Namen, Körpermaße, vollständige Messspuren und nicht
+verifizierte Wattwerte werden nicht übertragen. Der Ergebnistext wird nicht als
+medizinische Diagnose oder Leistungsnachweis behandelt; er steuert kein Gerät.
+Die Auswertung benötigt dieselbe serverseitige API-Konfiguration wie ein
+KI-Trainingsvorschlag und speichert das Ergebnis nicht automatisch als Profil.
+
 Der Adapter nutzt `POST https://api.openai.com/v1/responses`, `store: false`
 und ein striktes JSON-Schema unter `text.format`, einschließlich
 `additionalProperties: false`. Die serverseitige Profilvalidierung läuft
@@ -132,6 +148,7 @@ Implementierungsquelle: [OpenAI Structured Outputs, Responses API](https://devel
 | `GET /api/coach/config` | Providerverfügbarkeit und Erklärung der Datenverwendung |
 | `GET /api/coach/context` | Lokale Zusammenfassung, niemals externer Aufruf |
 | `POST /api/coach/suggest` | Lokalen oder ausdrücklich freigegebenen externen Vorschlag erzeugen |
+| `POST /api/coach/analyze` | Einzelne reale Radeinheit nach ausdrücklicher Freigabe extern auswerten |
 | `POST /api/coach/adopt` | Bearbeitbaren Vorschlag übernehmen, kein Gerätebefehl |
 
 Die vorhandene API bleibt zusätzlich bestehen. Vollständige Requestmodelle stehen

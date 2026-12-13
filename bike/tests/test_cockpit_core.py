@@ -18,6 +18,7 @@ from backend.connectors import DaumConnector
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'cockpit.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         yield client
 
@@ -139,6 +140,7 @@ def test_final_interval_is_integrated_before_regular_completion(tmp_path, monkey
 
     async def run():
         engine = main.Engine()
+        engine.mode = 'demo'  # Isolated simulated test.
         engine.user_id = 1
         engine.running = True
         engine.elapsed = 9.5
@@ -212,6 +214,7 @@ def test_remote_reset_clears_previous_summary_and_recording(tmp_path, monkeypatc
 
     async def run():
         engine = main.Engine()
+        engine.mode = 'demo'  # Isolated simulated test.
         engine.user_id = 1
         engine.running, engine.elapsed = True, 10
         engine.metrics.add(10, 100, None, 80)

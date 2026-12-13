@@ -15,6 +15,7 @@ from backend.training import TrainingProfile
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, 'DB', tmp_path / 'catalog.db')
     monkeypatch.setattr(main, 'engine', main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     main.init_db()
     with main.database() as db:
         catalog.migrate(db)
@@ -363,3 +364,95 @@ def test_malformed_provider_envelope_and_refusal_are_rejected(client, monkeypatc
     monkeypatch.setattr(coach, 'urlopen', lambda *args, **kwargs: bytes_response(raw))
     result = client.post('/api/coach/suggest', json={'provider': 'openai', 'external_consent': True})
     assert result.status_code == 422
+
+
+def test_ride_analysis_requires_consent_configuration_and_owner(client, monkeypatch):
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    monkeypatch.delenv('OPENAI_MODEL', raising=False)
+    network = Mock(side_effect=AssertionError('No network allowed'))
+    monkeypatch.setattr(coach, 'urlopen', network)
+    with main.database() as db:
+        own = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'daum',1,'indoor_cycling')").lastrowid
+        other = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'daum',2,'indoor_cycling')").lastrowid
+        demo = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'demo',1,'indoor_cycling')").lastrowid
+    assert client.post('/api/coach/analyze', json={'ride_id': own}).status_code == 422
+    assert client.post('/api/coach/analyze', json={'ride_id': own, 'external_consent': True}).status_code == 503
+    for ride_id in (other, demo, 99999):
+        assert client.post('/api/coach/analyze', json={'ride_id': ride_id, 'external_consent': True}).status_code == 404
+    network.assert_not_called()
+
+
+def test_ride_analysis_transmits_only_disclosed_data_and_rejects_unverified_power(client, monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', 'do-not-display-key')
+    monkeypatch.setenv('OPENAI_MODEL', 'configured-test-model')
+    summary = dict(averages=dict(power_watts=350, heart_rate_bpm=115, cadence_rpm=75),
+                   coverage_seconds=dict(power_watts=1200, heart_rate_bpm=1000, cadence_rpm=1200),
+                   weight_kg=95, personal_name='private name')
+    with main.database() as db:
+        ride = db.execute('''INSERT INTO rides (seconds,mode,user_id,summary_json,samples_json,activity_type,finish_reason,plan_name)
+            VALUES (?,?,?,?,?,?,?,?)''', (1200, 'daum', 1, json.dumps(summary), '[[0,350]]', 'indoor_cycling', 'completed', 'private name')).lastrowid
+    payloads = []
+    def request(req, timeout):
+        payloads.append(json.loads(req.data))
+        return bytes_response(fake_response({'analysis': '20 Minuten mit erfasstem Puls.'}))
+    monkeypatch.setattr(coach, 'urlopen', request)
+    result = client.post('/api/coach/analyze', json={'ride_id': ride, 'external_consent': True})
+    assert result.status_code == 200, result.text
+    assert result.json()['ride_id'] == ride and result.json()['analysis'].startswith('20 Minuten')
+    assert 'do-not-display-key' not in result.text
+    request_body = payloads[0]
+    assert request_body['store'] is False and request_body['text']['format']['strict'] is True
+    data = json.loads(request_body['input'])
+    assert data['averages']['heart_rate_bpm'] == 115
+    assert data['averages']['power_watts'] is None and data['coverage_seconds']['power_watts'] == 0
+    assert set(data) == {'duration_seconds', 'finish_reason', 'averages', 'coverage_seconds', 'power_measurement_verified'}
+    assert '350' not in request_body['input'] and 'private name' not in request_body['input']
+    assert not main.engine.running
+
+
+def test_ride_analysis_rejects_invalid_response_and_stale_user(client, monkeypatch):
+    monkeypatch.setenv('OPENAI_API_KEY', 'test')
+    monkeypatch.setenv('OPENAI_MODEL', 'test-model')
+    with main.database() as db:
+        ride = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'daum',1,'indoor_cycling')").lastrowid
+    monkeypatch.setattr(coach, 'urlopen', lambda *args, **kwargs: bytes_response(fake_response({'analysis': '', 'extra': 1})))
+    assert client.post('/api/coach/analyze', json={'ride_id': ride, 'external_consent': True}).status_code == 422
+    def changed_user(*args, **kwargs):
+        main.engine.user_id = 2
+        return bytes_response(fake_response({'analysis': 'Test'}))
+    monkeypatch.setattr(coach, 'urlopen', changed_user)
+    assert client.post('/api/coach/analyze', json={'ride_id': ride, 'external_consent': True}).status_code == 409
+
+
+@pytest.mark.parametrize('path', ['suggest', 'analyze'])
+@pytest.mark.parametrize('code, expected', [
+    (400, 'strukturierte Antworten'), (401, 'API-Schlüssel'), (403, 'Berechtigung'),
+    (404, 'OPENAI_MODEL'), (429, 'Abrechnung'), (503, 'vorübergehend nicht verfügbar')])
+def test_coach_provider_status_is_actionable_without_leaking_response(client, monkeypatch, path, code, expected):
+    from urllib.error import HTTPError
+    monkeypatch.setenv('OPENAI_API_KEY', 'SECRET_KEY_SHOULD_NOT_APPEAR')
+    monkeypatch.setenv('OPENAI_MODEL', 'test-model')
+    with main.database() as db:
+        ride = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'daum',1,'indoor_cycling')").lastrowid
+    failure = HTTPError('https://secret-host/SECRET_URL', code, 'SECRET_REASON', {}, None)
+    monkeypatch.setattr(coach, 'urlopen', Mock(side_effect=failure))
+    payload = {'external_consent': True}
+    payload.update({'ride_id': ride} if path == 'analyze' else {'provider': 'openai'})
+    result = client.post('/api/coach/' + path, json=payload)
+    assert result.status_code == 502 and expected in result.json()['detail']
+    assert not any(secret in result.text for secret in ('SECRET_KEY_SHOULD_NOT_APPEAR', 'SECRET_URL', 'SECRET_REASON'))
+
+
+@pytest.mark.parametrize('path', ['suggest', 'analyze'])
+def test_coach_network_failure_has_distinct_message(client, monkeypatch, path):
+    from urllib.error import URLError
+    monkeypatch.setenv('OPENAI_API_KEY', 'test')
+    monkeypatch.setenv('OPENAI_MODEL', 'test-model')
+    with main.database() as db:
+        ride = db.execute("INSERT INTO rides (seconds,mode,user_id,activity_type) VALUES (600,'daum',1,'indoor_cycling')").lastrowid
+    monkeypatch.setattr(coach, 'urlopen', Mock(side_effect=URLError('SECRET_DETAILS')))
+    payload = {'external_consent': True}
+    payload.update({'ride_id': ride} if path == 'analyze' else {'provider': 'openai'})
+    result = client.post('/api/coach/' + path, json=payload)
+    assert result.status_code == 502 and 'Internetverbindung' in result.json()['detail']
+    assert 'SECRET_DETAILS' not in result.text

@@ -3,12 +3,14 @@
 ## Erste Fahrt
 
 1. App im Browser öffnen und oben den Benutzer wählen oder unter „Profile“ anlegen.
-2. Für einen ersten Blick im Demo-Modus bleiben. Für die echte Fahrt „Daum verbinden“ wählen.
+2. Den Daum einschalten. Die App versucht im Hintergrund, die Verbindung herzustellen und nach einem Verbindungsverlust wieder aufzubauen.
 3. Für einen Trainingsplan im Cockpit „Training auswählen“ wählen und in der Übersicht „Training vorbereiten“ drücken. Das öffnet den Plan im Cockpit, ohne ihn zu starten. „Freies Training“ ist weiterhin direkt im Cockpit auswählbar. Watttraining benötigt weder FTP noch Pulsgurt.
 4. Watt-Intensität und gegebenenfalls Leistungsanpassung im Profil einstellen.
 5. „Training starten“ anklicken. Die App prüft das gewählte Profil und die aktuellen Grenzen automatisch und startet bei gültigen Angaben direkt. Zusätzliche Prüf- oder Bestätigungsdialoge entfallen; ein Hindernis wird als Meldung angezeigt.
 
 Ohne FTP verwenden relative Vorlagen die ausdrücklich gekennzeichnete Beispielbasis **150 W**. Das ist keine gemessene persönliche FTP. Eine hinterlegte lockere Ausgangsleistung wird bei Grundlagenplänen berücksichtigt. Eigene absolute Wattpläne lassen sich über „Wattwerte bearbeiten“ speichern.
+
+Unter „Verbindungen“ kann „Start/Enter am Daum drücken“ eine sichtbare Meldung am Gerät bestätigen. Die App kann den Daum-Bildschirm nicht auslesen; die Taste ist zugleich die Starttaste. Deshalb nur drücken, wenn die gewünschte Meldung tatsächlich angezeigt wird. Eine Prüfung am echten Gerät steht noch aus.
 
 In der Trainingsübersicht lassen sich einzelne Profile als Favoriten markieren und über „Nur Favoriten“ wiederfinden. Die Auswahl wird für den aktiven Benutzer gespeichert und bleibt nach dem Neuladen erhalten.
 
@@ -18,11 +20,21 @@ In der Trainingsübersicht lassen sich einzelne Profile als Favoriten markieren 
 
 „Pulsgeführt“ benötigt persönliche HFmax, Pulsgrenze und ein frisches Signal vom verbundenen BLE-Pulssensor. Die Regelung reagiert auf den Puls und kann daher von der geplanten Wattkurve abweichen. „Ohne Pulsgurt starten · Watttraining“ wechselt bewusst in den Wattmodus. Fehlende FTP ist auch dabei kein Startblocker.
 
+## Funktionales Training
+
+Unter „Funktional“ einen Timer mit Aufwärmen und Cool-down in Minuten sowie Übungszeit und Pause in Sekunden einstellen. Dazu die Anzahl der Runden wählen. „Pause auch nach der letzten Übung“ legt fest, ob vor dem Cool-down noch eine Pause folgt. Die Voreinstellung mit 5 Minuten Aufwärmen, 10 Runden à 90 Sekunden Übung und 30 Sekunden Pause sowie 5 Minuten Cool-down ergibt 30 Minuten.
+
+Mit „Übungen vorschlagen“ erscheint eine Liste, die sich zeilenweise bearbeiten lässt. Ohne diese Auswahl läuft der Timer ohne Übungsvorgaben. „Timer starten“, „Pausieren“, „Fortsetzen“ und „Zurücksetzen“ steuern den Ablauf. Die Anzeige nennt Abschnitt, Runde und Restzeit. „Signaltöne“ lässt sich ein- und ausschalten; mit „Ton testen“ kann die Audioausgabe vor dem Training geprüft werden.
+
+Die Einstellungen bleiben im jeweiligen Browser gespeichert. Beim Wechsel zu einer anderen App-Ansicht läuft der Timer weiter, nach einem Neuladen der Seite oder auf einem anderen Gerät wird eine laufende Einheit nicht fortgesetzt. Den Browser während des Trainings geöffnet lassen: Bei gesperrtem Bildschirm oder im Hintergrund können Töne eingeschränkt oder verspätet sein. Die App versucht, den Bildschirm während des Timers wachzuhalten; ob dies am konkreten Display gelingt, hängt vom Browser und den Geräteeinstellungen ab. Eine eingeschaltete Daum-Abschaltautomatik kann den Pi bei fehlender Daum-Verbindung nach fünf Minuten herunterfahren; für ein längeres Training ohne Daum in den Einstellungen ausschalten.
+
 ## Zeitachse
 
 „⛶ Zeitachse“ öffnet das Diagramm als eigene Vollbildansicht. „⛶ Kennzahlen“ öffnet eine separate Übersicht mit allen 17 Live- und Statusfeldern. Oben zwischen den Ansichten wechseln; „Schließen“ oder Escape führt zurück. Pause/Fortsetzen und Stopp bleiben während einer Fahrt oben erreichbar. „Wattsteuerung“ klappt die vorhandenen Leistungsregler auf. Das Öffnen oder Wechseln der Ansicht verändert keine Trainingswerte und sendet keinen Gerätebefehl. Fehlende oder nicht nachgewiesene Messwerte bleiben als `—` gekennzeichnet.
 
 Unter „Zeitraster“ Automatisch, 30 Sekunden oder 1/2/5/10 Minuten wählen. Das Wattraster bietet Automatisch und 25/50/100 W. Die Auswahl bleibt pro Browser erhalten. Die Zeitachse zeigt geplante Wattwerte, angelegtes Ziel, Ist-Leistung und die aktuelle Zeitposition.
+
+Am Zeitmarker können Watt und Puls eingeblendet werden. Als „Gerät“ gekennzeichnete Daum-Wattwerte sind Gerätemeldungen und keine unabhängig bestätigte Istleistung.
 
 Die Zeitachse passt ihre Zeichnung und Beschriftungsdichte an die tatsächliche Displaygröße an, auch im Hoch- und Querformat. Die ganze Kurve bleibt auf dem Bildschirm. Größere Blöcke tragen Watt- und Dauerangaben; kurze Stufen lassen sich antippen und über Vor/Zurück durchgehen. Die darunterliegende Stufenliste lässt sich weiterhin horizontal verschieben.
 
@@ -52,6 +64,8 @@ Unter „Strecken“ stehen Grafrath–Ampermoos (7,4 km) und eine Ammerseerunde
 
 Profile speichern Namen, optionale FTP und Pulswerte sowie Leistungsanpassung von −100 bis +100 W. Die aktiven Werte gelten gemeinsam auf allen Bediengeräten am Bike. Während einer Fahrt ist der Benutzerwechsel gesperrt.
 
+Im KI-Coach unter „Abgeschlossene Fahrt mit KI auswerten“ eine reale Fahrt auswählen, die angezeigte Datenübertragung bestätigen und die Auswertung anfordern. Dafür muss der OpenAI-API-Zugang auf dem Pi eingerichtet sein; die [Einrichtung](TRAINING_CATALOG_AND_COACH.md) beschreibt die serverseitige Konfiguration. Der lokale Trainingsvorschlag funktioniert weiterhin ohne API-Zugang.
+
 Unter „Aktivitäten“ stehen beendete Fahrten des aktiven Benutzers. TCX, CSV und JSON enthalten die vorhandenen Messwerte. Mit „Löschen“ und anschließender Bestätigung wird eine Fahrt samt Messspur dauerhaft entfernt; Abbrechen lässt sie bestehen. Demo-Fahrten und -Exporte sind gekennzeichnet.
 
 ## Abschalten
@@ -59,6 +73,8 @@ Unter „Aktivitäten“ stehen beendete Fahrten des aktiven Benutzers. TCX, CSV
 App → Einstellungen → „Automatisch abschalten“ zeigt den Status. Ein Klick auf den Ein/Aus-Button speichert die Einstellung für den Pi, auch über Neustarts hinweg. Die Desktop-Verknüpfung „Daum Autoabschalten EIN-AUS“ schaltet dieselbe Einstellung um und zeigt das Ergebnis an.
 
 Bei eingeschalteter Automatik folgen nach fünf Minuten ohne direkten Daum-LAN-Link: laufende Fahrt beenden und speichern, danach Pi herunterfahren. Wiederverbindung vor Ablauf setzt die Wartezeit zurück. Nach dem Herunterfahren startet der Pi durch erneutes Anschließen des Netzteils; Daum-Einschalten allein reicht ohne Zusatzhardware nicht.
+
+Soll die App auch bei länger ausgeschaltetem Daum dauerhaft nach dem Gerät suchen, muss diese Abschaltautomatik ausgeschaltet sein. Solange der Pi heruntergefahren ist, kann er keine Verbindung versuchen.
 
 Der schwarze Bildschirmschoner ist unabhängig davon. Touch oder Tastatur holt das Bild zurück; eine laufende Fahrt bleibt aktiv.
 

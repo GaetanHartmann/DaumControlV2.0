@@ -99,6 +99,7 @@ def test_declined_control_does_not_send_s23():
 def test_legacy_daum_read_normalization_preserves_raw_without_rewriting_database(tmp_path,monkeypatch):
     monkeypatch.setattr(main,'DB',tmp_path/'legacy.db')
     monkeypatch.setattr(main,'engine',main.Engine())
+    main.engine.mode = 'demo'  # Isolated simulated fixture; never enabled by the app.
     with TestClient(main.app) as client:
         original=dict(averages={'power_watts':150,'heart_rate_bpm':120},coverage_seconds={'power_watts':300},mechanical_energy_kj=45)
         with main.database() as db:

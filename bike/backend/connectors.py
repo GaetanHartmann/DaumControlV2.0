@@ -46,6 +46,10 @@ class DaumConnector:
     async def close(self):
         await self.device.close()
 
+    async def ping(self):
+        # A live socket alone does not detect a disconnected LAN cable.
+        await self.device.command('V00')
+
     async def read(self):
         raw = parse_training(await self.device.command('X70'))
         # X70 field 6 is called power in the protocol, but the real idle probe
